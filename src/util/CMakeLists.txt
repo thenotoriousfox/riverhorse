@@ -185,7 +185,7 @@ if(NOT ANDROID AND ENABLE_DESKTOP_INTEGRATION)
   )
   target_link_libraries(util PUBLIC
     cubeb
-    SDL2::SDL2
+    SDL3::SDL3
   )
 endif()
 target_link_libraries(util PUBLIC freesurround)

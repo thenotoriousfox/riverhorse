@@ -22,6 +22,9 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 ### Changed
 - The controller database is updated to the current SDL_GameControllerDB, so
   more controllers work without setup (766 mappings on Linux, up from 641).
+- Controllers and SDL audio use SDL3 (3.4.20) instead of SDL2, which supports
+  more and newer controllers. Saved bindings keep working. Building from
+  source needs SDL3 3.2 or newer.
 
 ## 1.4.0 (2026-11-26)
 

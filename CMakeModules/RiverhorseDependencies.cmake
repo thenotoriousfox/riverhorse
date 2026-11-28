@@ -10,7 +10,7 @@ set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 
 if(ENABLE_DESKTOP_INTEGRATION)
-  find_package(SDL2 2.30.6 REQUIRED)
+  find_package(SDL3 3.2.0 REQUIRED)
   find_package(DiscordRPC 3.4.0 REQUIRED)
   if(NOT WIN32)
     find_package(CURL REQUIRED)

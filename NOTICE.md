@@ -134,7 +134,7 @@ libraries, built by `scripts/deps/`:
 | Library | Version | Licence |
 |---|---|---|
 | [Qt](https://www.qt.io) (qtbase, qtimageformats, qtsvg, qttools, qttranslations, qtwayland) | 6.7.2 | LGPL-3.0 |
-| [SDL2](https://www.libsdl.org) | 2.30.6 | Zlib |
+| [SDL3](https://www.libsdl.org) | 3.4.20 | Zlib |
 | [discord-rpc](https://github.com/discord/discord-rpc) | 144f3a3f | MIT |
 | [libbacktrace](https://github.com/ianlancetaylor/libbacktrace) | ad106d5f | BSD-3-Clause |
 
