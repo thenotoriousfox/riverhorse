@@ -463,23 +463,28 @@ bool Achievements::Initialize()
 
 bool Achievements::CreateClient(rc_client_t** client, std::unique_ptr<HTTPDownloader>* http)
 {
-  *http = HTTPDownloader::Create(Host::GetHTTPUserAgent());
+  rc_client_t* new_client = rc_client_create(ClientReadMemory, ClientServerCall);
+  if (!new_client)
+  {
+    Host::ReportErrorAsync("Achievements Error", "rc_client_create() failed, cannot use achievements");
+    return false;
+  }
+
+  std::string user_agent = Host::GetHTTPUserAgent();
+  char rcheevos_clause[64];
+  if (rc_client_get_user_agent_clause(new_client, rcheevos_clause, sizeof(rcheevos_clause)) > 0)
+    user_agent = fmt::format("{} {}", user_agent, rcheevos_clause);
+
+  *http = HTTPDownloader::Create(std::move(user_agent));
   if (!*http)
   {
     Host::ReportErrorAsync("Achievements Error", "Failed to create HTTPDownloader, cannot use achievements");
+    rc_client_destroy(new_client);
     return false;
   }
 
   (*http)->SetTimeout(SERVER_CALL_TIMEOUT);
   (*http)->SetMaxActiveRequests(MAX_CONCURRENT_SERVER_CALLS);
-
-  rc_client_t* new_client = rc_client_create(ClientReadMemory, ClientServerCall);
-  if (!new_client)
-  {
-    Host::ReportErrorAsync("Achievements Error", "rc_client_create() failed, cannot use achievements");
-    http->reset();
-    return false;
-  }
 
 #ifdef _DEBUG
   rc_client_enable_logging(new_client, RC_CLIENT_LOG_LEVEL_VERBOSE, ClientMessageCallback);

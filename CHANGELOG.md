@@ -18,6 +18,9 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
   saying how to play. Saved controller settings are not changed, and games
   with their own controller settings or input profile are left alone.
   Settings → Controllers (Global Settings), on by default.
+- `build-dependencies-linux.sh` takes `--qt <version>` and `--sdl3 <version>`
+  to build other versions, and `--system-qt` and `--system-sdl3` to use the
+  distribution's.
 
 ### Changed
 - The controller database is updated to the current SDL_GameControllerDB, so
@@ -25,6 +28,10 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 - Controllers and SDL audio use SDL3 (3.4.20) instead of SDL2, which supports
   more and newer controllers. Saved bindings keep working. Building from
   source needs SDL3 3.2 or newer.
+- RetroAchievements uses rcheevos 12.5, and requests to RetroAchievements name
+  the rcheevos version as RetroAchievements asks.
+- Qt 6.12.1 (the Flatpak uses the KDE 6.11 runtime), and updated libpng, zlib,
+  zstd, libwebp, FreeType, HarfBuzz, MoltenVK, shaderc and SPIRV-Cross.
 
 ## 1.4.0 (2026-11-26)
 

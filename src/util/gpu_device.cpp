@@ -1208,6 +1208,7 @@ std::unique_ptr<GPUDevice> GPUDevice::CreateDeviceForAPI(RenderAPI api)
   X(shaderc_compile_options_release)                                                                                   \
   X(shaderc_compile_options_set_source_language)                                                                       \
   X(shaderc_compile_options_set_generate_debug_info)                                                                   \
+  X(shaderc_compile_options_set_generate_nonsemantic_debug_info)                                                       \
   X(shaderc_compile_options_set_optimization_level)                                                                    \
   X(shaderc_compile_options_set_target_env)                                                                            \
   X(shaderc_compilation_status_to_string)                                                                              \
@@ -1430,8 +1431,12 @@ bool GPUDevice::CompileGLSLShaderToVulkanSpv(GPUShaderStage stage, GPUShaderLang
 
   dyn_libs::shaderc_compile_options_set_source_language(options, shaderc_source_language_glsl);
   dyn_libs::shaderc_compile_options_set_target_env(options, shaderc_target_env_vulkan, 0);
-  dyn_libs::shaderc_compile_options_set_generate_debug_info(options, m_debug_device,
-                                                            m_debug_device && nonsemantic_debug_info);
+  if (m_debug_device)
+  {
+    dyn_libs::shaderc_compile_options_set_generate_debug_info(options);
+    if (nonsemantic_debug_info)
+      dyn_libs::shaderc_compile_options_set_generate_nonsemantic_debug_info(options);
+  }
   dyn_libs::shaderc_compile_options_set_optimization_level(
     options, optimization ? shaderc_optimization_level_performance : shaderc_optimization_level_zero);
 

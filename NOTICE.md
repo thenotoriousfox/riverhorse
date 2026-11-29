@@ -83,16 +83,16 @@ core) compiles from source: git submodules pinned to the versions the dependency
 
 | Directory | Source | Version | Licence |
 |---|---|---|---|
-| `zlib` | madler/zlib | v1.3.1 | Zlib |
-| `zstd` | facebook/zstd | v1.5.6 | BSD-3-Clause (or GPL-2.0) |
-| `libpng` | pnggroup/libpng | v1.6.43 | libpng-2.0 |
+| `zlib` | madler/zlib | v1.4 | Zlib |
+| `zstd` | facebook/zstd | v1.6.0 | BSD-3-Clause (or GPL-2.0) |
+| `libpng` | pnggroup/libpng | v1.6.59 | libpng-2.0 |
 | `libjpeg` | IJG `jpegsrc.v9f.tar.gz`: library sources and `README`; `ConfigureJConfig.cmake` and `jconfig.h.in` from `scripts/deps/libjpeg-cmake.patch` | 9f | IJG |
-| `libwebp` | webmproject/libwebp | v1.4.0 | BSD-3-Clause |
-| `freetype` | freetype/freetype | VER-2-13-3 | FTL or GPL-2.0-or-later (used under the GPL) |
+| `libwebp` | webmproject/libwebp | v1.6.0 | BSD-3-Clause |
+| `freetype` | freetype/freetype | VER-2-15-0 | FTL or GPL-2.0-or-later (used under the GPL) |
 | `soundtouch` | stenzek/soundtouch | 463ade38 | LGPL-2.1 |
 | `cpuinfo` | stenzek/cpuinfo | 7524ad50 | BSD-2-Clause |
-| `shaderc` | stenzek/shaderc, with glslang, SPIRV-Tools and SPIRV-Headers | feb2460b | Apache-2.0 (glslang: BSD-3-Clause and others) |
-| `spirv_cross` | KhronosGroup/SPIRV-Cross | vulkan-sdk-1.3.290.0 | Apache-2.0 |
+| `shaderc` | stenzek/shaderc, with glslang, SPIRV-Tools and SPIRV-Headers | 4984f691 | Apache-2.0 (glslang: BSD-3-Clause and others) |
+| `spirv_cross` | KhronosGroup/SPIRV-Cross | vulkan-sdk-1.4.363.0 | Apache-2.0 |
 
 Libraries kept directly under `dep/`:
 
@@ -117,7 +117,7 @@ Libraries kept directly under `dep/`:
 | `psx_gpu` | [pcsx_rearmed](https://github.com/libretro/pcsx_rearmed) | GPL-2.0-or-later |
 | `rainterface` | [RetroAchievements RAInterface](https://github.com/RetroAchievements/RAInterface) | MIT |
 | `rapidyaml` | [biojppm/rapidyaml](https://github.com/biojppm/rapidyaml) | MIT |
-| `rcheevos` | [RetroAchievements/rcheevos](https://github.com/RetroAchievements/rcheevos) | MIT |
+| `rcheevos` | [RetroAchievements/rcheevos](https://github.com/RetroAchievements/rcheevos) v12.5.0 | MIT |
 | `reshadefx` | [crosire/reshade](https://github.com/crosire/reshade) FX compiler | BSD-3-Clause |
 | `riscv-disas` | [michaeljclark/riscv-disassembler](https://github.com/michaeljclark/riscv-disassembler) | MIT |
 | `simpleini` | [brofield/simpleini](https://github.com/brofield/simpleini) | MIT |
@@ -133,7 +133,7 @@ libraries, built by `scripts/deps/`:
 
 | Library | Version | Licence |
 |---|---|---|
-| [Qt](https://www.qt.io) (qtbase, qtimageformats, qtsvg, qttools, qttranslations, qtwayland) | 6.7.2 | LGPL-3.0 |
+| [Qt](https://www.qt.io) (qtbase, qtimageformats, qtsvg, qttools, qttranslations, qtwayland) | 6.12.1 | LGPL-3.0 |
 | [SDL3](https://www.libsdl.org) | 3.4.20 | Zlib |
 | [discord-rpc](https://github.com/discord/discord-rpc) | 144f3a3f | MIT |
 | [libbacktrace](https://github.com/ianlancetaylor/libbacktrace) | ad106d5f | BSD-3-Clause |

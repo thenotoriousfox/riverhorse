@@ -2,16 +2,57 @@
 
 set -e
 
-# Use --libretro to build static, position-independent libraries for the libretro core, without Qt.
+# Options:
+#   --libretro        static, position-independent libraries for the libretro core, without Qt.
+#   --qt <version>    build this Qt version instead of the tested one (6.7.2 or newer).
+#   --sdl3 <version>  build this SDL3 version instead of the tested one (3.2.0 or newer).
+#   --system-qt       don't build Qt; install the distribution's Qt 6.7 or newer.
+#   --system-sdl3     don't build SDL3; install the distribution's SDL3 3.2 or newer.
 LIBRETRO=0
-if [ "$1" == "--libretro" ]; then
-    LIBRETRO=1
-    shift
+BUILD_QT=1
+BUILD_SDL3=1
+QT_TESTED=6.12.1
+SDL3_TESTED=3.4.20
+QT=$QT_TESTED
+SDL3=$SDL3_TESTED
+QT_MINIMUM=6.7.2
+SDL3_MINIMUM=3.2.0
+
+usage() {
+	echo "Syntax: $0 [--libretro] [--qt <version> | --system-qt] [--sdl3 <version> | --system-sdl3] <output directory>"
+	exit 1
+}
+
+while [ "$#" -gt 1 ]; do
+	case "$1" in
+		--libretro) LIBRETRO=1 ;;
+		--system-qt) BUILD_QT=0 ;;
+		--system-sdl3) BUILD_SDL3=0 ;;
+		--qt) QT="$2"; shift ;;
+		--sdl3) SDL3="$2"; shift ;;
+		*) usage ;;
+	esac
+	shift
+done
+
+if [ "$#" -ne 1 ] || [ "${1:0:1}" == "-" ]; then
+	usage
 fi
 
-if [ "$#" -ne 1 ]; then
-    echo "Syntax: $0 [--libretro] <output directory>"
-    exit 1
+version_at_least() {
+	[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" == "$2" ]
+}
+
+if ! version_at_least "$QT" "$QT_MINIMUM"; then
+	echo "Qt $QT is older than the minimum, $QT_MINIMUM."
+	exit 1
+fi
+if ! version_at_least "$SDL3" "$SDL3_MINIMUM"; then
+	echo "SDL3 $SDL3 is older than the minimum, $SDL3_MINIMUM."
+	exit 1
+fi
+if [ "$LIBRETRO" == 1 ]; then
+	BUILD_QT=0
 fi
 
 SCRIPTDIR=$(realpath $(dirname "${BASH_SOURCE[0]}"))
@@ -23,17 +64,15 @@ fi
 
 LIBBACKTRACE=ad106d5fdd5d960bd33fae1c48a351af567fd075
 LIBJPEG=9f
-LIBPNG=1.6.43
-LIBWEBP=1.4.0
-SDL3=3.4.20
-QT=6.7.2
-ZSTD=1.5.6
+LIBPNG=1.6.59
+LIBWEBP=1.6.0
+ZSTD=1.6.0
 
 CPUINFO=7524ad504fdcfcf75a18a133da6abd75c5d48053
 DISCORD_RPC=144f3a3f1209994d8d9e8a87964a989cb9911c1e
-SHADERC=feb2460bf3a504d67011246edeb810c45ea58826
+SHADERC=4984f691acbbb22d5b11b786330c4b6e6c4a9820
 SOUNDTOUCH=463ade388f3a51da078dc9ed062bf28e4ba29da7
-SPIRV_CROSS=vulkan-sdk-1.3.290.0
+SPIRV_CROSS=vulkan-sdk-1.4.363.0
 
 if [ "$LIBRETRO" == 1 ]; then
 	SHARED=OFF
@@ -57,41 +96,61 @@ cd deps-build
 cat > SHASUMS <<EOF
 fd6f417fe9e3a071cf1424a5152d926a34c4a3c5070745470be6cf12a404ed79  $LIBBACKTRACE.zip
 04705c110cb2469caa79fb71fba3d7bf834914706e9641a4589485c1f832565b  jpegsrc.v$LIBJPEG.tar.gz
-6a5ca0652392a2d7c9db2ae5b40210843c0bbc081cbd410825ab00cc59f14a6c  libpng-$LIBPNG.tar.xz
-61f873ec69e3be1b99535634340d5bde750b2e4447caa1db9f61be3fd49ab1e5  libwebp-$LIBWEBP.tar.gz
-f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f  SDL3-$SDL3.tar.gz
-8c29e06cf42aacc1eafc4077ae2ec6c6fcb96a626157e0593d5e82a34fd403c1  zstd-$ZSTD.tar.gz
-c5f22a5e10fb162895ded7de0963328e7307611c688487b5d152c9ee64767599  qtbase-everywhere-src-$QT.tar.xz
-e1a1d8785fae67d16ad0a443b01d5f32663a6b68d275f1806ebab257485ce5d6  qtimageformats-everywhere-src-$QT.tar.xz
-fb0d1286a35be3583fee34aeb5843c94719e07193bdf1d4d8b0dc14009caef01  qtsvg-everywhere-src-$QT.tar.xz
-58e855ad1b2533094726c8a425766b63a04a0eede2ed85086860e54593aa4b2a  qttools-everywhere-src-$QT.tar.xz
-9845780b5dc1b7279d57836db51aeaf2e4a1160c42be09750616f39157582ca9  qttranslations-everywhere-src-$QT.tar.xz
-a2a057e1dd644bd44abb9990fecc194b2e25c2e0f39e81aa9fee4c1e5e2a8a5b  qtwayland-everywhere-src-$QT.tar.xz
+d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389  libpng-$LIBPNG.tar.xz
+e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564  libwebp-$LIBWEBP.tar.gz
+2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8  zstd-$ZSTD.tar.gz
 e1351218d270db49c3dddcba04fb2153b09731ea3fa6830e423f5952f44585be  cpuinfo-$CPUINFO.tar.gz
 3eea5ccce6670c126282f1ba4d32c19d486db49a1a5cbfb8d6f48774784d310c  discord-rpc-$DISCORD_RPC.tar.gz
-5a7f86eba3c6301bb573def825977c31aa3d5fc5500f213c123498707fdbd378  shaderc-$SHADERC.tar.gz
+8aaa129107d711894a92b75b1ec54b39fba9b6ae54453fa1dbdd76e6d4d92e2f  shaderc-$SHADERC.tar.gz
 fe45c2af99f6102d2704277d392c1c83b55180a70bfd17fb888cc84a54b70573  soundtouch-$SOUNDTOUCH.tar.gz
 EOF
+
+DOWNLOADS=()
+UNCHECKED=()
+if [ "$BUILD_SDL3" == 1 ]; then
+	DOWNLOADS+=(-O "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3/SDL3-$SDL3.tar.gz")
+	if [ "$SDL3" == "$SDL3_TESTED" ]; then
+		echo "f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f  SDL3-$SDL3_TESTED.tar.gz" >> SHASUMS
+	else
+		UNCHECKED+=("SDL3-$SDL3.tar.gz")
+	fi
+fi
+if [ "$BUILD_QT" == 1 ]; then
+	for module in qtbase qtimageformats qtsvg qttools qttranslations qtwayland; do
+		DOWNLOADS+=(-O "https://download.qt.io/archive/qt/${QT%.*}/$QT/submodules/$module-everywhere-src-$QT.tar.xz")
+		if [ "$QT" != "$QT_TESTED" ]; then
+			UNCHECKED+=("$module-everywhere-src-$QT.tar.xz")
+		fi
+	done
+	if [ "$QT" == "$QT_TESTED" ]; then
+		cat >> SHASUMS <<EOF
+cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53  qtbase-everywhere-src-$QT_TESTED.tar.xz
+20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608  qtimageformats-everywhere-src-$QT_TESTED.tar.xz
+6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1  qtsvg-everywhere-src-$QT_TESTED.tar.xz
+0d3d1a7eba32d1477f36211fb527c2c75f60cb10f3ddc41fdb804fd94147b640  qttools-everywhere-src-$QT_TESTED.tar.xz
+5d537a0b849df9a0586fb20435ce232bc3e21e95025134f6ea8f5cc19622158a  qttranslations-everywhere-src-$QT_TESTED.tar.xz
+226cafcfd3b8c009f178d157d0772f902f6ee693ee39d219aba50eef0473c143  qtwayland-everywhere-src-$QT_TESTED.tar.xz
+EOF
+	fi
+fi
 
 curl -C - -L --retry 5 --retry-all-errors --retry-delay 5 \
 	-O "https://github.com/ianlancetaylor/libbacktrace/archive/$LIBBACKTRACE.zip" \
 	-O "https://ijg.org/files/jpegsrc.v$LIBJPEG.tar.gz" \
 	-O "https://downloads.sourceforge.net/project/libpng/libpng16/$LIBPNG/libpng-$LIBPNG.tar.xz" \
 	-O "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-$LIBWEBP.tar.gz" \
-	-O "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3/SDL3-$SDL3.tar.gz" \
 	-O "https://github.com/facebook/zstd/releases/download/v$ZSTD/zstd-$ZSTD.tar.gz" \
-	-O "https://download.qt.io/archive/qt/${QT%.*}/$QT/submodules/qtbase-everywhere-src-$QT.tar.xz" \
-	-O "https://download.qt.io/archive/qt/${QT%.*}/$QT/submodules/qtimageformats-everywhere-src-$QT.tar.xz" \
-	-O "https://download.qt.io/archive/qt/${QT%.*}/$QT/submodules/qtsvg-everywhere-src-$QT.tar.xz" \
-	-O "https://download.qt.io/archive/qt/${QT%.*}/$QT/submodules/qttools-everywhere-src-$QT.tar.xz" \
-	-O "https://download.qt.io/archive/qt/${QT%.*}/$QT/submodules/qttranslations-everywhere-src-$QT.tar.xz" \
-	-O "https://download.qt.io/archive/qt/${QT%.*}/$QT/submodules/qtwayland-everywhere-src-$QT.tar.xz" \
 	-o "cpuinfo-$CPUINFO.tar.gz" "https://github.com/stenzek/cpuinfo/archive/$CPUINFO.tar.gz" \
 	-o "discord-rpc-$DISCORD_RPC.tar.gz" "https://github.com/stenzek/discord-rpc/archive/$DISCORD_RPC.tar.gz" \
 	-o "shaderc-$SHADERC.tar.gz" "https://github.com/stenzek/shaderc/archive/$SHADERC.tar.gz" \
-	-o "soundtouch-$SOUNDTOUCH.tar.gz" "https://github.com/stenzek/soundtouch/archive/$SOUNDTOUCH.tar.gz"
+	-o "soundtouch-$SOUNDTOUCH.tar.gz" "https://github.com/stenzek/soundtouch/archive/$SOUNDTOUCH.tar.gz" \
+	"${DOWNLOADS[@]}"
 
 shasum -a 256 --check SHASUMS
+if [ "${#UNCHECKED[@]}" -gt 0 ]; then
+	echo "Not checked against a known checksum; compare with the project's published sums:"
+	shasum -a 256 "${UNCHECKED[@]}"
+fi
 
 # Have to clone with git, because it does version detection.
 if [ ! -d "SPIRV-Cross" ]; then
@@ -147,6 +206,7 @@ cmake --build build --parallel
 ninja -C build install
 cd ..
 
+if [ "$BUILD_SDL3" == 1 ]; then
 echo "Building SDL3..."
 rm -fr "SDL3-$SDL3"
 tar xf "SDL3-$SDL3.tar.gz"
@@ -155,8 +215,9 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$INSTALLDIR" -DCM
 cmake --build build --parallel
 ninja -C build install
 cd ..
+fi
 
-if [ "$LIBRETRO" == 0 ]; then
+if [ "$BUILD_QT" == 1 ]; then
 # Couple notes:
 # -fontconfig is needed otherwise Qt Widgets render only boxes.
 # -qt-doubleconversion avoids a dependency on libdouble-conversion.
@@ -212,32 +273,9 @@ rm -fr "qttools-everywhere-src-$QT"
 tar xf "qttools-everywhere-src-$QT.tar.xz"
 cd "qttools-everywhere-src-$QT"
 
-# Force disable clang scanning, it gets very confused.
-patch -u configure.cmake <<EOF
---- configure.cmake
-+++ configure.cmake
-@@ -14,12 +14,12 @@
- # Presumably because 6.0 ClangConfig.cmake files are not good enough?
- # In any case explicitly request a minimum version of 8.x for now, otherwise
- # building with CMake will fail at compilation time.
--qt_find_package(WrapLibClang 8 PROVIDED_TARGETS WrapLibClang::WrapLibClang)
-+#qt_find_package(WrapLibClang 8 PROVIDED_TARGETS WrapLibClang::WrapLibClang)
- # special case end
-
--if(TARGET WrapLibClang::WrapLibClang)
--    set(TEST_libclang "ON" CACHE BOOL "Required libclang version found." FORCE)
--endif()
-+#if(TARGET WrapLibClang::WrapLibClang)
-+#    set(TEST_libclang "ON" CACHE BOOL "Required libclang version found." FORCE)
-+#endif()
-
-
-
-EOF
-
 mkdir build
 cd build
-"$INSTALLDIR/bin/qt-configure-module" .. -- -DCMAKE_PREFIX_PATH="$INSTALLDIR" -DFEATURE_assistant=OFF -DFEATURE_clang=OFF -DFEATURE_designer=ON -DFEATURE_kmap2qmap=OFF -DFEATURE_pixeltool=OFF -DFEATURE_pkg_config=OFF -DFEATURE_qev=OFF -DFEATURE_qtattributionsscanner=OFF -DFEATURE_qtdiag=OFF -DFEATURE_qtplugininfo=OFF
+"$INSTALLDIR/bin/qt-configure-module" .. -- -DCMAKE_PREFIX_PATH="$INSTALLDIR" -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON -DFEATURE_assistant=OFF -DFEATURE_clang=OFF -DFEATURE_designer=ON -DFEATURE_kmap2qmap=OFF -DFEATURE_pixeltool=OFF -DFEATURE_pkg_config=OFF -DFEATURE_qev=OFF -DFEATURE_qtattributionsscanner=OFF -DFEATURE_qtdiag=OFF -DFEATURE_qtplugininfo=OFF
 cmake --build . --parallel
 ninja install
 cd ../../

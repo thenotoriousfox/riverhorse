@@ -27,7 +27,7 @@ add_subdirectory(zstd/build/cmake EXCLUDE_FROM_ALL)
 target_include_directories(libzstd_static INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib>")
 add_library(Zstd::Zstd ALIAS libzstd_static)
 
-set(PNG_BUILD_ZLIB ON CACHE INTERNAL "")
+set(ZLIB_LIBRARY bundled_zlib CACHE INTERNAL "")
 set(ZLIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/zlib" CACHE INTERNAL "")
 set(ZLIB_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/zlib" CACHE INTERNAL "")
 set(PNG_SHARED OFF CACHE INTERNAL "")

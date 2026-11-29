@@ -1,17 +1,18 @@
 add_library(rcheevos
-  include/rcheevos.h
   include/rc_api_editor.h
   include/rc_api_info.h
   include/rc_api_request.h
   include/rc_api_runtime.h
   include/rc_api_user.h
   include/rc_client.h
+  include/rc_client_raintegration.h
   include/rc_consoles.h
   include/rc_error.h
+  include/rc_export.h
   include/rc_hash.h
+  include/rcheevos.h
   include/rc_runtime.h
   include/rc_runtime_types.h
-  include/rc_url.h
   include/rc_util.h
   src/rapi/rc_api_common.c
   src/rapi/rc_api_common.h
@@ -40,10 +41,10 @@ add_library(rcheevos
   src/rc_compat.c
   src/rc_compat.h
   src/rc_util.c
+  src/rc_version.c
   src/rc_version.h
   src/rhash/md5.c
   src/rhash/md5.h
-  src/rurl/url.c
 )
 
 target_include_directories(rcheevos PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")

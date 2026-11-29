@@ -103,7 +103,12 @@ build-essential clang cmake curl extra-cmake-modules git libasound2-dev libcurl4
 
 1. Clone: `git clone https://github.com/thenotoriousfox/riverhorse.git && cd riverhorse`
 2. Build the bundled dependencies (slow; the directory can live outside the
-   tree): `scripts/deps/build-dependencies-linux.sh deps`
+   tree): `scripts/deps/build-dependencies-linux.sh deps`. This builds Qt
+   and SDL3 too, so the system's own versions don't matter (a system with
+   only SDL2 works). To build other versions, add `--qt <version>` (6.7.2 or
+   newer) or `--sdl3 <version>` (3.2.0 or newer). To use the distribution's
+   own, add `--system-qt` or `--system-sdl3` and install them (Debian 13:
+   `qt6-base-dev qt6-base-private-dev qt6-tools-dev libsdl3-dev`).
 3. Configure:
    ```
    cmake -B build-release -G Ninja \

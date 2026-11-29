@@ -5,7 +5,6 @@
 
 #include "game_card.h"
 #include "game_list.h"
-#include "host.h"
 #include "settings.h"
 
 #include "util/imgui_fullscreen.h"
