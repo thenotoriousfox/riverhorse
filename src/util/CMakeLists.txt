@@ -47,6 +47,9 @@ add_library(util
   iso_reader.h
   media_capture.cpp
   media_capture.h
+  media_capture_base.h
+  media_capture_ffmpeg.h
+  media_capture_ffmpeg.inl
   page_fault_handler.cpp
   page_fault_handler.h
   platform_misc.h
@@ -189,8 +192,11 @@ if(NOT ANDROID AND ENABLE_DESKTOP_INTEGRATION)
   )
 endif()
 target_link_libraries(util PUBLIC freesurround)
-# FFmpeg loaded dynamically on demand.
-target_include_directories(util PUBLIC ${FFMPEG_INCLUDE_DIRS})
+foreach(ffmpeg_major 60 61 62 63)
+  target_sources(util PRIVATE media_capture_ffmpeg${ffmpeg_major}.cpp)
+  set_source_files_properties(media_capture_ffmpeg${ffmpeg_major}.cpp PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/dep/ffmpeg/${ffmpeg_major}/include")
+endforeach()
 
 if(WIN32)
   target_sources(util PRIVATE platform_misc_win32.cpp)

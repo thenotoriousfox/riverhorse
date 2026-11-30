@@ -28,6 +28,9 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 - Controllers and SDL audio use SDL3 (3.4.20) instead of SDL2, which supports
   more and newer controllers. Saved bindings keep working. Building from
   source needs SDL3 3.2 or newer.
+- Video capture works with FFmpeg 6, 7, 8 and 9 and uses whichever the system
+  has; before, only FFmpeg 7 worked, so capture failed on distributions with a
+  newer or older FFmpeg.
 - RetroAchievements uses rcheevos 12.5, and requests to RetroAchievements name
   the rcheevos version as RetroAchievements asks.
 - Qt 6.12.1 (the Flatpak uses the KDE 6.11 runtime), and updated libpng, zlib,

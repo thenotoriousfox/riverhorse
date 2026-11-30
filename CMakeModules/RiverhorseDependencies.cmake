@@ -73,14 +73,8 @@ elseif(ENABLE_VULKAN)
 endif()
 
 
-if(NOT ANDROID AND NOT WIN32)
+if(APPLE)
   find_package(FFMPEG COMPONENTS avcodec avformat avutil swresample swscale)
-  if(NOT FFMPEG_FOUND)
-    message(WARNING "FFmpeg not found, using bundled headers.")
-  endif()
-endif()
-if(NOT FFMPEG_FOUND)
-  set(FFMPEG_INCLUDE_DIRS "${CMAKE_SOURCE_DIR}/dep/ffmpeg/include")
 endif()
 
 if(APPLE)

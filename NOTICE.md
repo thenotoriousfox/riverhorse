@@ -103,7 +103,7 @@ Libraries kept directly under `dep/`:
 | `d3d12ma` | [GPUOpen D3D12 Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator) | MIT |
 | `enet` | [lsalzman/enet](https://github.com/lsalzman/enet) | MIT |
 | `fast_float` | [fastfloat/fast_float](https://github.com/fastfloat/fast_float) | Apache-2.0, MIT or BSL-1.0 |
-| `ffmpeg` | [FFmpeg](https://ffmpeg.org) headers | LGPL-2.1-or-later |
+| `ffmpeg` | [FFmpeg](https://ffmpeg.org) headers of 6.1.6, 7.1.5, 8.1.3 and 9.1, one directory per libavcodec major version | LGPL-2.1-or-later |
 | `fmt` | [fmtlib/fmt](https://github.com/fmtlib/fmt) | MIT |
 | `freesurround` | FreeSurround (Christian Kothe) | GPL-2.0-or-later |
 | `ggpo-x` | [ggpo-x](https://github.com/nykwil/ggpo-x) | MIT |
