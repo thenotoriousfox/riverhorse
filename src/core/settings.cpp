@@ -151,7 +151,7 @@ void Settings::Load(SettingsInterface& si)
   start_paused = si.GetBoolValue("Main", "StartPaused", false);
   start_fullscreen = si.GetBoolValue("Main", "StartFullscreen", false);
   pause_on_focus_loss = si.GetBoolValue("Main", "PauseOnFocusLoss", false);
-  pause_on_controller_disconnection = si.GetBoolValue("Main", "PauseOnControllerDisconnection", false);
+  pause_on_controller_disconnection = si.GetBoolValue("Main", "PauseOnControllerDisconnection", true);
   save_state_on_exit = si.GetBoolValue("Main", "SaveStateOnExit", true);
   save_checkpoints = si.GetBoolValue("Main", "SaveCheckpoints", true);
   create_save_state_backups = si.GetBoolValue("Main", "CreateSaveStateBackups", DEFAULT_SAVE_STATE_BACKUPS);
@@ -166,6 +166,7 @@ void Settings::Load(SettingsInterface& si)
   rewind_save_frequency = si.GetFloatValue("Main", "RewindFrequency", 0.5f);
   rewind_save_slots = static_cast<u32>(si.GetIntValue("Main", "RewindSaveSlots", 10));
   runahead_frames = static_cast<u32>(si.GetIntValue("Main", "RunaheadFrameCount", 0));
+  automatic_runahead = si.GetBoolValue("Main", "AutomaticRunahead", false);
 
   pine_enable = si.GetBoolValue("PINE", "Enabled", false);
   pine_slot = static_cast<u16>(
@@ -347,8 +348,8 @@ void Settings::Load(SettingsInterface& si)
   cdrom_auto_disc_change = si.GetBoolValue("CDROM", "AutoDiscChange", DEFAULT_CDROM_AUTO_DISC_CHANGE);
   cdrom_mute_cd_audio = si.GetBoolValue("CDROM", "MuteCDAudio", false);
   cdrom_subq_skew = si.GetBoolValue("CDROM", "SubQSkew", false);
-  cdrom_read_speedup = si.GetIntValue("CDROM", "ReadSpeedup", 1);
-  cdrom_seek_speedup = si.GetIntValue("CDROM", "SeekSpeedup", 1);
+  cdrom_read_speedup = si.GetIntValue("CDROM", "ReadSpeedup", DEFAULT_CDROM_READ_SPEEDUP);
+  cdrom_seek_speedup = si.GetIntValue("CDROM", "SeekSpeedup", DEFAULT_CDROM_SEEK_SPEEDUP);
   cdrom_max_read_speedup_cycles =
     std::max<u32>(si.GetUIntValue("CDROM", "MaxReadSpeedupCycles", DEFAULT_CDROM_MAX_SPEEDUP_CYCLES), 1u);
   cdrom_max_seek_speedup_cycles =
@@ -504,6 +505,7 @@ void Settings::Save(SettingsInterface& si, bool ignore_base) const
   si.SetFloatValue("Main", "RewindFrequency", rewind_save_frequency);
   si.SetIntValue("Main", "RewindSaveSlots", rewind_save_slots);
   si.SetIntValue("Main", "RunaheadFrameCount", runahead_frames);
+  si.SetBoolValue("Main", "AutomaticRunahead", automatic_runahead);
 
   si.SetBoolValue("PINE", "Enabled", pine_enable);
   si.SetUIntValue("PINE", "Slot", pine_slot);

@@ -32,6 +32,7 @@ void Settings::SetDefaultHotkeyConfig(SettingsInterface& si)
 
 #ifndef __ANDROID__
   si.SetStringValue("Hotkeys", "FastForward", "Keyboard/Tab");
+  si.SetStringValue("Hotkeys", "ToggleFastForward", DEFAULT_TOGGLE_FAST_FORWARD_PAD_BINDING);
   si.SetStringValue("Hotkeys", "TogglePause", "Keyboard/Space");
   si.SetStringValue("Hotkeys", "Screenshot", "Keyboard/F10");
   si.SetStringValue("Hotkeys", "ToggleFullscreen", "Keyboard/F11");

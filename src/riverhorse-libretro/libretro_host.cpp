@@ -66,7 +66,6 @@ static void ApplyFrontendSettings(SettingsInterface& si);
 static void ApplyCoreOptions();
 static void RegisterDiscControl();
 static void RegisterMemoryMaps();
-static void UpdateGamePatches();
 static bool BootGame();
 static bool SetupHardwareOutput();
 static void OnContextReset();
@@ -225,8 +224,6 @@ void LibretroHost::ApplyCoreOptions()
 
   SettingsInterface& si = *s_base_settings_interface;
   ApplyFrontendSettings(si);
-  if (System::IsValid())
-    UpdateGamePatches();
   si.SetStringValue("GPU", "Renderer", s_loaded_renderer.c_str());
   System::ApplySettings(false);
   LibretroCheats::Apply(s_environment);
@@ -324,23 +321,10 @@ bool LibretroHost::BootGame()
     return false;
   }
 
-  UpdateGamePatches();
   System::ApplySettings(false);
   LibretroCheats::LoadGame(s_environment, System::GetGameSerial());
   LibretroCheats::Apply(s_environment);
   return true;
-}
-
-void LibretroHost::UpdateGamePatches()
-{
-  SettingsInterface& si = *s_base_settings_interface;
-  const std::vector<std::string> patches =
-    System::GetDefaultGamePatches(System::GetGameSerial(), si.GetBoolValue("Libretro", "WidescreenPatch", false),
-                                  si.GetBoolValue("Libretro", "FrameRatePatch", false));
-  if (patches.empty())
-    si.DeleteValue("Patches", "Enable");
-  else
-    si.SetStringList("Patches", "Enable", patches);
 }
 
 bool LibretroHost::SetupHardwareOutput()

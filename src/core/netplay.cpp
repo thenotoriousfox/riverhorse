@@ -2247,6 +2247,7 @@ void Netplay::SetRollbackSettings(SettingsInterface& si)
 {
   si.SetBoolValue("Main", "LoadDevicesFromSaveStates", true);
   si.SetIntValue("Main", "RunaheadFrameCount", 0);
+  si.SetBoolValue("Main", "AutomaticRunahead", false);
   si.SetBoolValue("Main", "RewindEnable", false);
   si.SetStringValue("CPU", "ExecutionMode", Settings::GetCPUExecutionModeName(CPUExecutionMode::CachedInterpreter));
   si.SetBoolValue("CPU", "RecompilerInterpreterFallback", false);
@@ -2277,7 +2278,8 @@ std::string Netplay::GetHostSettingsText()
     if (const std::optional<std::string> value = effective.GetOptionalStringValue(section, key))
       text.append(fmt::format("{}/{}={}\n", section, key, value.value()));
   }
-  for (const std::string& patch : Host::GetStringListSetting("Patches", "Enable"))
+  const auto lock = Host::GetSettingsLock();
+  for (const std::string& patch : System::GetEnabledGamePatches(*Host::GetSettingsInterface(), System::GetGameSerial()))
     text.append(fmt::format("Patches/Enable={}\n", patch));
   return text;
 }
@@ -2304,6 +2306,8 @@ void Netplay::SetSettings(std::string_view host_settings)
       si.SetStringValue(section.c_str(), key.c_str(), value.c_str());
   }
   si.SetStringList("Patches", "Enable", patches);
+  si.SetBoolValue("Patches", "Widescreen", false);
+  si.SetBoolValue("Patches", "FrameRate60", false);
 
   const std::string pad_type = si.GetStringValue(Controller::GetSettingsSection(0).c_str(), "Type",
                                                  Controller::GetControllerInfo(ControllerType::DigitalController)->name);

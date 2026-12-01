@@ -68,6 +68,8 @@ GraphicsSettingsWidget::GraphicsSettingsWidget(SettingsWindow* dialog, QWidget* 
   SettingWidgetBinder::BindWidgetToIntSetting(sif, m_ui.customAspectRatioDenominator, "Display",
                                               "CustomAspectRatioDenominator", 1);
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.widescreenHack, "GPU", "WidescreenHack", false);
+  SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.widescreenPatches, "Patches", "Widescreen", false);
+  SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.frameRate60Patches, "Patches", "FrameRate60", false);
   SettingWidgetBinder::BindWidgetToEnumSetting(
     sif, m_ui.displayDeinterlacing, "Display", "DeinterlacingMode", &Settings::ParseDisplayDeinterlacingMode,
     &Settings::GetDisplayDeinterlacingModeName, Settings::DEFAULT_DISPLAY_DEINTERLACING_MODE);
@@ -358,6 +360,12 @@ GraphicsSettingsWidget::GraphicsSettingsWidget(SettingsWindow* dialog, QWidget* 
     tr("Scales vertex positions in screen-space to a widescreen aspect ratio, essentially "
        "increasing the field of view from 4:3 to the chosen display aspect ratio in 3D games. <b><u>May not be "
        "compatible with all games.</u></b>"));
+  dialog->registerWidgetHelp(
+    m_ui.widescreenPatches, tr("Widescreen Patches"), tr("Unchecked"),
+    tr("Applies each game's 16:9 patch from Riverhorse's patch database, if it has one, and shows the game at 16:9 "
+       "while Aspect Ratio is Auto. A game's own Patches page can choose a different one."));
+  dialog->registerWidgetHelp(m_ui.frameRate60Patches, tr("60 FPS Patches"), tr("Unchecked"),
+                             tr("Applies each game's 60 FPS patch from Riverhorse's patch database, if it has one."));
   dialog->registerWidgetHelp(m_ui.pgxpEnable, tr("PGXP Geometry Correction"), tr("Unchecked"),
                              tr("Reduces \"wobbly\" polygons and \"warping\" textures that are common in PS1 games. "
                                 "<strong>May not be compatible with all games.</strong>"));

@@ -55,10 +55,11 @@ The current release is 1.4.0; downloads are on [riverhorse.app](https://riverhor
 - Save sync: memory cards, save states and game settings kept the same on every device through a synced folder or a WebDAV server, so a game closed on one device resumes on another
 - Checkpoints: a save state after every in-game save, last 10 kept per game
 - Light gun and analog-only games set up port 1 automatically for the game, without changing your settings
-- Patch database with widescreen, 60 FPS and fix patches per game, plus your own patches per game
+- Patch database with widescreen, 60 FPS and fix patches per game, plus your own patches per game; one setting turns on every game's widescreen or 60 FPS patch
 - About 66,000 cheats for 1,900+ games, including libretro-database
 - Cheats that replace instructions without writing RAM, for games that check their own code
-- Maximum CD-ROM read speedup and fast forward while loading
+- Faster disc loading by default (2x read and seek), up to maximum speedup and fast forward while loading
+- Fast forward from the controller (L3 + R3), and optional automatic run-ahead in fighting, shooter and platform games
 - Frameskip for devices that can't keep up, and frame pacing on 120, 180 and 240 Hz displays, with optional black frame insertion at 120 Hz
 - Controller lights (DualShock 4, DualSense) that dim while the DualShock is in digital mode
 

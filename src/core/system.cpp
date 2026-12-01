@@ -211,6 +211,10 @@ static void SetRewinding(bool enabled);
 static void ExecuteUntilInterrupted();
 static void UnloadCheatList();
 static void UpdateGamePatches();
+static std::vector<std::string> GetDefaultGamePatches(const std::string& serial, bool widescreen, bool frame_rate_60);
+static bool IsFastPacedGenre(std::string_view genre);
+static void ApplyAutomaticRunahead();
+static void CheckAutomaticRunaheadSpeed();
 static bool SaveRewindState();
 static void RenderRewindThumbnail(std::unique_ptr<GPUTexture>* thumbnail);
 static void DoRewind();
@@ -230,6 +234,9 @@ static void PollDiscordPresence();
 } // namespace System
 
 static constexpr const float PERFORMANCE_COUNTER_UPDATE_INTERVAL = 1.0f;
+static constexpr u32 AUTOMATIC_RUNAHEAD_FRAMES = 1;
+static constexpr float AUTOMATIC_RUNAHEAD_MIN_SPEED_FRACTION = 0.9f;
+static constexpr u32 AUTOMATIC_RUNAHEAD_SLOW_INTERVALS = 5;
 static constexpr const char FALLBACK_EXE_NAME[] = "PSX.EXE";
 static constexpr u32 MAX_SKIPPED_DUPLICATE_FRAME_COUNT = 2; // 20fps minimum
 static constexpr u32 MAX_SKIPPED_TIMEOUT_FRAME_COUNT = 3;   // 15fps minimum
@@ -274,6 +281,9 @@ static bool s_loading_fast_forward = false;
 static u8 s_frames_since_flip = 0;
 static u8 s_frames_since_cd_data_read = 0;
 static bool s_turbo_enabled = false;
+static bool s_automatic_runahead_active = false;
+static bool s_automatic_runahead_too_slow = false;
+static u32 s_automatic_runahead_slow_intervals = 0;
 static bool s_throttler_enabled = false;
 static bool s_optimal_frame_pacing = false;
 static bool s_pre_frame_sleep = false;
@@ -1249,10 +1259,12 @@ void System::LoadSettings(bool display_osd_messages)
       entry->ApplySettings(g_settings, display_osd_messages);
   }
 
+  ApplyAutomaticRunahead();
+
   if (g_settings.display_aspect_ratio == DisplayAspectRatio::Auto && !s_running_game_serial.empty() &&
       !Achievements::IsHardcoreModeActive())
   {
-    const std::vector<std::string> enabled_patches = si.GetStringList("Patches", "Enable");
+    const std::vector<std::string> enabled_patches = GetEnabledGamePatches(si, s_running_game_serial);
     if (std::any_of(enabled_patches.begin(), enabled_patches.end(), [](const std::string& name) {
           return GetGamePatchKind(name) == GamePatchKind::Widescreen;
         }))
@@ -1262,6 +1274,60 @@ void System::LoadSettings(bool display_osd_messages)
   }
 
   g_settings.FixIncompatibleSettings(display_osd_messages);
+}
+
+bool System::IsFastPacedGenre(std::string_view genre)
+{
+  return (genre.find("Fighting") != std::string_view::npos || genre.find("Shooter") != std::string_view::npos ||
+          genre.find("Platformer") != std::string_view::npos);
+}
+
+void System::ApplyAutomaticRunahead()
+{
+  const bool was_active = std::exchange(s_automatic_runahead_active, false);
+  if (!g_settings.automatic_runahead || g_settings.IsRunaheadEnabled() || g_settings.rewind_enable ||
+      s_automatic_runahead_too_slow || s_running_game_serial.empty())
+  {
+    return;
+  }
+
+  const GameDatabase::Entry* entry = GameDatabase::GetEntryForSerial(s_running_game_serial);
+  if (!entry || !IsFastPacedGenre(entry->genre))
+    return;
+
+  g_settings.runahead_frames = AUTOMATIC_RUNAHEAD_FRAMES;
+  s_automatic_runahead_active = true;
+  if (!was_active)
+  {
+    Host::AddIconOSDMessage("automatic_runahead", ICON_FA_RUNNING,
+                            TRANSLATE_STR("System", "Run-ahead is on to cut input lag in this game."),
+                            Host::OSD_INFO_DURATION);
+  }
+}
+
+void System::CheckAutomaticRunaheadSpeed()
+{
+  if (!s_automatic_runahead_active || s_fast_forward_enabled || s_turbo_enabled || s_loading_fast_forward ||
+      s_target_speed <= 0.0f)
+  {
+    s_automatic_runahead_slow_intervals = 0;
+    return;
+  }
+
+  if (s_speed >= s_target_speed * 100.0f * AUTOMATIC_RUNAHEAD_MIN_SPEED_FRACTION)
+  {
+    s_automatic_runahead_slow_intervals = 0;
+    return;
+  }
+
+  if (++s_automatic_runahead_slow_intervals < AUTOMATIC_RUNAHEAD_SLOW_INTERVALS)
+    return;
+
+  s_automatic_runahead_too_slow = true;
+  Host::AddIconOSDMessage("automatic_runahead", ICON_FA_RUNNING,
+                          TRANSLATE_STR("System", "Run-ahead is off because this game ran below full speed with it."),
+                          Host::OSD_INFO_DURATION);
+  Host::RunOnCPUThread([]() { ApplySettings(false); });
 }
 
 void System::ReloadInputSources()
@@ -3569,6 +3635,7 @@ void System::UpdatePerformanceCounters()
                                (static_cast<double>(g_ticks_per_second) * time)) *
             100.0f;
   s_last_global_tick_counter = global_tick_counter;
+  CheckAutomaticRunaheadSpeed();
 
   const Threading::Thread* sw_thread = g_gpu->GetSWThread();
   const u64 cpu_time = s_cpu_thread_handle ? s_cpu_thread_handle.GetCPUTime() : 0;
@@ -4346,6 +4413,12 @@ void System::UpdateRunningGame(const std::string_view path, CDImage* image, bool
 
   Achievements::GameChanged(s_running_game_path, image);
 
+  if (s_running_game_serial != prev_serial)
+  {
+    s_automatic_runahead_too_slow = false;
+    s_automatic_runahead_slow_intervals = 0;
+  }
+
   UpdateGameSettingsLayer();
   ApplySettings(true);
 
@@ -4632,6 +4705,9 @@ std::vector<std::string> System::GetDefaultGamePatches(const std::string& serial
   bool have_frame_rate_60 = !frame_rate_60;
   for (std::string& name : GetGamePatchNames(serial))
   {
+    if (name.find_first_of("([:") != std::string::npos)
+      continue;
+
     const GamePatchKind kind = GetGamePatchKind(name);
     if (kind == GamePatchKind::Widescreen && !have_widescreen)
     {
@@ -4643,6 +4719,24 @@ std::vector<std::string> System::GetDefaultGamePatches(const std::string& serial
       patches.push_back(std::move(name));
       have_frame_rate_60 = true;
     }
+  }
+
+  return patches;
+}
+
+std::vector<std::string> System::GetEnabledGamePatches(const SettingsInterface& si, const std::string& serial)
+{
+  std::vector<std::string> patches = si.GetStringList("Patches", "Enable");
+  const auto has_kind = [&patches](GamePatchKind kind) {
+    return std::any_of(patches.begin(), patches.end(),
+                       [kind](const std::string& name) { return GetGamePatchKind(name) == kind; });
+  };
+  const bool widescreen = si.GetBoolValue("Patches", "Widescreen", false) && !has_kind(GamePatchKind::Widescreen);
+  const bool frame_rate_60 = si.GetBoolValue("Patches", "FrameRate60", false) && !has_kind(GamePatchKind::FrameRate60);
+  if (widescreen || frame_rate_60)
+  {
+    for (std::string& name : GetDefaultGamePatches(serial, widescreen, frame_rate_60))
+      patches.push_back(std::move(name));
   }
 
   return patches;
@@ -4665,7 +4759,10 @@ void System::UpdateGamePatches()
 {
   std::vector<std::string> enabled;
   if (IsValidOrInitializing() && !s_running_game_serial.empty() && !Achievements::IsHardcoreModeActive())
-    enabled = Host::GetStringListSetting("Patches", "Enable");
+  {
+    const auto lock = Host::GetSettingsLock();
+    enabled = GetEnabledGamePatches(*Host::GetSettingsInterface(), s_running_game_serial);
+  }
   if (enabled == s_enabled_patches)
     return;
 
@@ -5080,14 +5177,14 @@ void System::WarnAboutUnsafeSettings()
                g_settings.GetCPUOverclockPercent(), g_settings.cpu_overclock_numerator,
                g_settings.cpu_overclock_denominator));
     }
-    if (g_settings.cdrom_read_speedup > 1)
+    if (g_settings.cdrom_read_speedup > Settings::DEFAULT_CDROM_READ_SPEEDUP)
     {
       append(ICON_FA_COMPACT_DISC,
              SmallString::from_format(
                TRANSLATE_FS("System", "CD-ROM read speedup set to {}x (effective speed {}x). This may crash games."),
                g_settings.cdrom_read_speedup, g_settings.cdrom_read_speedup * 2));
     }
-    if (g_settings.cdrom_seek_speedup != 1)
+    if (g_settings.cdrom_seek_speedup == 0 || g_settings.cdrom_seek_speedup > Settings::DEFAULT_CDROM_SEEK_SPEEDUP)
     {
       append(ICON_FA_COMPACT_DISC,
              SmallString::from_format(TRANSLATE_FS("System", "CD-ROM seek speedup set to {}. This may crash games."),

@@ -27,6 +27,12 @@ Patches (widescreen, 60 FPS, fixes) in `data/resources/patches.txt` follow the
 same rules: write your own or take them from a GPL-compatible source, and
 give the disc serial and the version you tested on.
 
+The Widescreen Patches and 60 FPS Patches settings turn on a game's first
+patch whose name has "widescreen", "16:9" or "16-9", or "60 FPS", and no note
+in brackets or after a colon. Name a patch that works on its own plainly, such
+as `Widescreen 16-9` or `60 FPS`. Put any condition in brackets, such as
+`60 FPS (Needs overclock)`, so players only get it by choosing it.
+
 ## What is accepted
 
 - Accuracy fixes with a test case: a game that changes, or a test ROM.

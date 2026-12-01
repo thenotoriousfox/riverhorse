@@ -18,11 +18,26 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
   saying how to play. Saved controller settings are not changed, and games
   with their own controller settings or input profile are left alone.
   Settings → Controllers (Global Settings), on by default.
+- Widescreen Patches and 60 FPS Patches: turn on every game's widescreen or
+  60 FPS patch from the patch database at once, instead of game by game.
+  Settings → Graphics (desktop) or Essentials (Big Picture). The libretro
+  core's Widescreen Patch and 60 FPS Patch options use the same settings.
+- Pressing both sticks in (L3 + R3) on the first controller turns fast
+  forward on and off. Settings → Hotkeys.
+- Automatic Runahead: runs one frame ahead in fighting, shooter and platform
+  games to cut input lag, and turns itself off for the game if it can't keep
+  full speed. Settings → Emulation, off by default.
 - `build-dependencies-linux.sh` takes `--qt <version>` and `--sdl3 <version>`
   to build other versions, and `--system-qt` and `--system-sdl3` to use the
   distribution's.
 
 ### Changed
+- Discs load faster: CD-ROM read and seek speedup are 2x by default. Games
+  known to break with it still run at console speed.
+- The game pauses when a controller with bindings is disconnected, by default.
+- Existing settings move to the new defaults once: read and seek speedup left
+  at 1x become 2x, pausing on controller disconnection turns on, and L3 + R3
+  is bound if Toggle Fast Forward had no binding.
 - The controller database is updated to the current SDL_GameControllerDB, so
   more controllers work without setup (766 mappings on Linux, up from 641).
 - Controllers and SDL audio use SDL3 (3.4.20) instead of SDL2, which supports

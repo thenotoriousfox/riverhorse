@@ -83,7 +83,7 @@ struct Settings
   bool start_paused : 1 = false;
   bool start_fullscreen : 1 = false;
   bool pause_on_focus_loss : 1 = false;
-  bool pause_on_controller_disconnection : 1 = false;
+  bool pause_on_controller_disconnection : 1 = true;
   bool save_state_on_exit : 1 = true;
   bool save_checkpoints : 1 = true;
   bool create_save_state_backups : 1 = DEFAULT_SAVE_STATE_BACKUPS;
@@ -100,6 +100,7 @@ struct Settings
   float rewind_save_frequency = 0.5f;
   u32 rewind_save_slots = 10;
   u32 runahead_frames = 0;
+  bool automatic_runahead : 1 = false;
   u16 pine_slot = DEFAULT_PINE_SLOT;
 
   GPURenderer gpu_renderer = DEFAULT_GPU_RENDERER;
@@ -200,8 +201,8 @@ struct Settings
   bool cdrom_auto_disc_change : 1 = DEFAULT_CDROM_AUTO_DISC_CHANGE;
   bool cdrom_mute_cd_audio : 1 = false;
   bool cdrom_subq_skew : 1 = false;
-  u32 cdrom_read_speedup = 1;
-  u32 cdrom_seek_speedup = 1;
+  u32 cdrom_read_speedup = DEFAULT_CDROM_READ_SPEEDUP;
+  u32 cdrom_seek_speedup = DEFAULT_CDROM_SEEK_SPEEDUP;
   u32 cdrom_max_read_speedup_cycles = DEFAULT_CDROM_MAX_SPEEDUP_CYCLES;
   u32 cdrom_max_seek_speedup_cycles = DEFAULT_CDROM_MAX_SPEEDUP_CYCLES;
 
@@ -386,6 +387,7 @@ struct Settings
 
   static void SetDefaultControllerConfig(SettingsInterface& si);
   static void SetDefaultHotkeyConfig(SettingsInterface& si);
+  static constexpr const char* DEFAULT_TOGGLE_FAST_FORWARD_PAD_BINDING = "SDL-0/LeftStick & SDL-0/RightStick";
 
   static std::optional<LOGLEVEL> ParseLogLevelName(const char* str);
   static const char* GetLogLevelName(LOGLEVEL level);
@@ -494,6 +496,8 @@ struct Settings
   static constexpr GPUDownsampleMode DEFAULT_GPU_DOWNSAMPLE_MODE = GPUDownsampleMode::Disabled;
   static constexpr GPUWireframeMode DEFAULT_GPU_WIREFRAME_MODE = GPUWireframeMode::Disabled;
   static constexpr ConsoleRegion DEFAULT_CONSOLE_REGION = ConsoleRegion::Auto;
+  static constexpr u32 DEFAULT_CDROM_READ_SPEEDUP = 2;
+  static constexpr u32 DEFAULT_CDROM_SEEK_SPEEDUP = 2;
   static constexpr float DEFAULT_GPU_PGXP_DEPTH_THRESHOLD = 300.0f;
   static constexpr float GPU_PGXP_DEPTH_THRESHOLD_SCALE = 4096.0f;
 

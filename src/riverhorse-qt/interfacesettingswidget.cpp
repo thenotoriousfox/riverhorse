@@ -57,7 +57,7 @@ InterfaceSettingsWidget::InterfaceSettingsWidget(SettingsWindow* dialog, QWidget
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.inhibitScreensaver, "Main", "InhibitScreensaver", true);
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.pauseOnFocusLoss, "Main", "PauseOnFocusLoss", false);
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.pauseOnControllerDisconnection, "Main",
-                                               "PauseOnControllerDisconnection", false);
+                                               "PauseOnControllerDisconnection", true);
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.pauseOnStart, "Main", "StartPaused", false);
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.saveStateOnExit, "Main", "SaveStateOnExit", true);
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.saveCheckpoints, "Main", "SaveCheckpoints", true);
@@ -111,8 +111,7 @@ InterfaceSettingsWidget::InterfaceSettingsWidget(SettingsWindow* dialog, QWidget
                              tr("Pauses the emulator when you minimize the window or switch to another application, "
                                 "and unpauses when you switch back."));
   dialog->registerWidgetHelp(m_ui.pauseOnControllerDisconnection, tr("Pause On Controller Disconnection"),
-                             tr("Unchecked"),
-                             tr("Pauses the emulator when a controller with bindings is disconnected."));
+                             tr("Checked"), tr("Pauses the emulator when a controller with bindings is disconnected."));
   dialog->registerWidgetHelp(
     m_ui.createSaveStateBackups, tr("Create Save State Backups"), tr("Checked"),
     tr("Backs up any previous save state when creating a new save state, with a .bak extension."));

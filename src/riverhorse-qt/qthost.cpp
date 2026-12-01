@@ -73,6 +73,7 @@ Log_SetChannel(QtHost);
 #endif
 
 static constexpr u32 SETTINGS_VERSION = 3;
+static constexpr u32 DEFAULTS_REVISION = 1;
 static constexpr u32 SETTINGS_SAVE_DELAY = 1000;
 
 /// Interval at which the controllers are polled when the system is not active.
@@ -549,6 +550,20 @@ void QtHost::MigrateSettings()
     s_base_settings_interface->DeleteValue("Display", "SyncMode");
     s_base_settings_interface->DeleteValue("Display", "DisplayAllFrames");
     s_base_settings_interface->Save();
+  }
+
+  SettingsInterface& si = *s_base_settings_interface;
+  if (si.GetUIntValue("Main", "DefaultsRevision", 0u) < DEFAULTS_REVISION)
+  {
+    if (si.GetIntValue("CDROM", "ReadSpeedup", 1) == 1)
+      si.SetIntValue("CDROM", "ReadSpeedup", Settings::DEFAULT_CDROM_READ_SPEEDUP);
+    if (si.GetIntValue("CDROM", "SeekSpeedup", 1) == 1)
+      si.SetIntValue("CDROM", "SeekSpeedup", Settings::DEFAULT_CDROM_SEEK_SPEEDUP);
+    si.SetBoolValue("Main", "PauseOnControllerDisconnection", true);
+    if (si.GetStringList("Hotkeys", "ToggleFastForward").empty())
+      si.SetStringValue("Hotkeys", "ToggleFastForward", Settings::DEFAULT_TOGGLE_FAST_FORWARD_PAD_BINDING);
+    si.SetUIntValue("Main", "DefaultsRevision", DEFAULTS_REVISION);
+    si.Save();
   }
 }
 

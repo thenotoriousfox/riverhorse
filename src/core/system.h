@@ -302,8 +302,7 @@ enum class GamePatchKind : u8
 };
 GamePatchKind GetGamePatchKind(std::string_view name);
 
-/// Returns the first patch of each requested kind for a game, in the patch database's order.
-std::vector<std::string> GetDefaultGamePatches(const std::string& serial, bool widescreen, bool frame_rate_60);
+std::vector<std::string> GetEnabledGamePatches(const SettingsInterface& si, const std::string& serial);
 
 void SingleStepCPU();
 

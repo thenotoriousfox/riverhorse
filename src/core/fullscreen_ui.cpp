@@ -4233,6 +4233,13 @@ void FullscreenUI::DrawEssentialsSettingsPage()
   DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_TV, "Widescreen Rendering"),
                     FSUI_CSTR("Increases the field of view from 4:3 to the chosen display aspect ratio in 3D games."),
                     "GPU", "WidescreenHack", false);
+  DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_EXPAND_ARROWS_ALT, "Widescreen Patches"),
+                    FSUI_CSTR("Applies each game's 16:9 patch from the patch database, if it has one, and shows the "
+                              "game at 16:9 while Aspect Ratio is Auto."),
+                    "Patches", "Widescreen", false);
+  DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_TACHOMETER_ALT, "60 FPS Patches"),
+                    FSUI_CSTR("Applies each game's 60 FPS patch from the patch database, if it has one."), "Patches",
+                    "FrameRate60", false);
   if (is_hardware)
   {
     DrawToggleSetting(
@@ -4334,7 +4341,7 @@ void FullscreenUI::DrawInterfaceSettingsPage()
                     "Main", "PauseOnFocusLoss", false);
   DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_GAMEPAD, "Pause On Controller Disconnection"),
                     FSUI_CSTR("Pauses the emulator when a controller with bindings is disconnected."), "Main",
-                    "PauseOnControllerDisconnection", false);
+                    "PauseOnControllerDisconnection", true);
   DrawToggleSetting(
     bsi, FSUI_ICONSTR(ICON_FA_POWER_OFF, "Confirm Power Off"),
     FSUI_CSTR("Determines whether a prompt will be displayed to confirm shutting down the emulator/game "
@@ -4651,12 +4658,14 @@ void FullscreenUI::DrawConsoleSettingsPage()
     bsi, FSUI_ICONSTR(ICON_FA_COMPACT_DISC, "Read Speedup"),
     FSUI_CSTR(
       "Speeds up CD-ROM reads by the specified factor. May improve loading speeds in some games, and break others."),
-    "CDROM", "ReadSpeedup", 1, cdrom_read_speeds.data(), cdrom_read_speeds.size(), true);
+    "CDROM", "ReadSpeedup", Settings::DEFAULT_CDROM_READ_SPEEDUP, cdrom_read_speeds.data(), cdrom_read_speeds.size(),
+    true);
   DrawIntListSetting(
     bsi, FSUI_ICONSTR(ICON_FA_SEARCH, "Seek Speedup"),
     FSUI_CSTR(
       "Speeds up CD-ROM seeks by the specified factor. May improve loading speeds in some games, and break others."),
-    "CDROM", "SeekSpeedup", 1, cdrom_seek_speeds.data(), cdrom_seek_speeds.size(), true);
+    "CDROM", "SeekSpeedup", Settings::DEFAULT_CDROM_SEEK_SPEEDUP, cdrom_seek_speeds.data(), cdrom_seek_speeds.size(),
+    true);
 
   DrawIntRangeSetting(
     bsi, FSUI_ICONSTR(ICON_FA_FAST_FORWARD, "Readahead Sectors"),
@@ -4827,6 +4836,11 @@ void FullscreenUI::DrawEmulationSettingsPage()
     FSUI_CSTR(
       "Simulates the system ahead of time and rolls back/replays to reduce input lag. Very high system requirements."),
     "Main", "RunaheadFrameCount", 0, runahead_options.data(), runahead_options.size(), true);
+  DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_RUNNING, "Automatic Runahead"),
+                    FSUI_CSTR("Runs one frame ahead in fighting, shooter and platform games to cut input lag when "
+                              "Runahead is Disabled and rewind is off. Turns itself off for the game if it can't keep "
+                              "full speed."),
+                    "Main", "AutomaticRunahead", false);
 
   TinyString rewind_summary;
   if (runahead_enabled)
@@ -8754,6 +8768,7 @@ TRANSLATE_NOOP("FullscreenUI", "5x");
 TRANSLATE_NOOP("FullscreenUI", "5x (10x Speed)");
 TRANSLATE_NOOP("FullscreenUI", "5x (for 1080p)");
 TRANSLATE_NOOP("FullscreenUI", "6 Frames");
+TRANSLATE_NOOP("FullscreenUI", "60 FPS Patches");
 TRANSLATE_NOOP("FullscreenUI", "60% [36 FPS (NTSC) / 30 FPS (PAL)]");
 TRANSLATE_NOOP("FullscreenUI", "600% [360 FPS (NTSC) / 300 FPS (PAL)]");
 TRANSLATE_NOOP("FullscreenUI", "6x");
@@ -8803,6 +8818,8 @@ TRANSLATE_NOOP("FullscreenUI", "Allows loading protected games without subchanne
 TRANSLATE_NOOP("FullscreenUI", "An error occurred while deleting empty game settings:\n{}");
 TRANSLATE_NOOP("FullscreenUI", "An error occurred while saving game settings:\n{}");
 TRANSLATE_NOOP("FullscreenUI", "Applied when the game starts.");
+TRANSLATE_NOOP("FullscreenUI", "Applies each game's 16:9 patch from the patch database, if it has one, and shows the game at 16:9 while Aspect Ratio is Auto.");
+TRANSLATE_NOOP("FullscreenUI", "Applies each game's 60 FPS patch from the patch database, if it has one.");
 TRANSLATE_NOOP("FullscreenUI", "Applies modern dithering techniques to further smooth out gradients when true color is enabled.");
 TRANSLATE_NOOP("FullscreenUI", "Apply Image Patches");
 TRANSLATE_NOOP("FullscreenUI", "Are you sure you want to clear the current post-processing chain? All configuration will be lost.");
@@ -8817,6 +8834,7 @@ TRANSLATE_NOOP("FullscreenUI", "Audio Settings");
 TRANSLATE_NOOP("FullscreenUI", "Auto-Detect");
 TRANSLATE_NOOP("FullscreenUI", "Automatic Controller Setup");
 TRANSLATE_NOOP("FullscreenUI", "Automatic Mapping");
+TRANSLATE_NOOP("FullscreenUI", "Automatic Runahead");
 TRANSLATE_NOOP("FullscreenUI", "Automatic based on window size");
 TRANSLATE_NOOP("FullscreenUI", "Automatic mapping completed for {}.");
 TRANSLATE_NOOP("FullscreenUI", "Automatic mapping failed for {}.");
@@ -9296,6 +9314,7 @@ TRANSLATE_NOOP("FullscreenUI", "Rounds texture coordinates instead of flooring w
 TRANSLATE_NOOP("FullscreenUI", "Runahead");
 TRANSLATE_NOOP("FullscreenUI", "Runahead/Rewind");
 TRANSLATE_NOOP("FullscreenUI", "Runs at unlimited speed while the game reads from the disc without updating the screen. Animated loading screens still run at normal speed.");
+TRANSLATE_NOOP("FullscreenUI", "Runs one frame ahead in fighting, shooter and platform games to cut input lag when Runahead is Disabled and rewind is off. Turns itself off for the game if it can't keep full speed.");
 TRANSLATE_NOOP("FullscreenUI", "Runs the hardware renderer, presentation and the on-screen display on their own thread. Experimental: turn it off if you see graphical problems or crashes.");
 TRANSLATE_NOOP("FullscreenUI", "Runs the software renderer in parallel for VRAM readbacks. On some systems, this may result in greater performance.");
 TRANSLATE_NOOP("FullscreenUI", "SDL DualSense Player LED");
@@ -9504,6 +9523,7 @@ TRANSLATE_NOOP("FullscreenUI", "When enabled, memory cards will be overwritten w
 TRANSLATE_NOOP("FullscreenUI", "When enabled, the minimum supported output latency will be used for the host API.");
 TRANSLATE_NOOP("FullscreenUI", "When playing a multi-disc game and using per-game (title) memory cards, use a single memory card for all discs.");
 TRANSLATE_NOOP("FullscreenUI", "When this option is chosen, the clock speed set below will be used.");
+TRANSLATE_NOOP("FullscreenUI", "Widescreen Patches");
 TRANSLATE_NOOP("FullscreenUI", "Widescreen Rendering");
 TRANSLATE_NOOP("FullscreenUI", "Wireframe Rendering");
 TRANSLATE_NOOP("FullscreenUI", "Writes textures which can be replaced to the dump directory.");
