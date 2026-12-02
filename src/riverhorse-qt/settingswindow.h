@@ -115,9 +115,11 @@ private:
   void addPages();
   void reloadPages();
 
+  void addCategoryHeading(const QString& title);
   void addWidget(QWidget* widget, QString title, QString icon, QString help_text);
+  int getCategoryRow(int page) const;
   bool handleWheelEvent(QWheelEvent* event);
-  QString getCategoryHelpText(int row) const;
+  QString getCategoryHelpText(int page) const;
 
   Ui::SettingsWindow m_ui;
 

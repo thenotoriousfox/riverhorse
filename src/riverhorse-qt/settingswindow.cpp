@@ -56,6 +56,7 @@ SettingsWindow::SettingsWindow(const std::string& path, const std::string& seria
   m_ui.setupUi(this);
   setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
 
+  addCategoryHeading(tr("This Game"));
   addWidget(new GameSummaryWidget(path, serial, region, entry, this, m_ui.settingsContainer), tr("Summary"),
             QStringLiteral("file-list-line"),
             tr("<strong>Summary</strong><hr>This page shows information about the selected game, and allows you to "
@@ -89,6 +90,7 @@ void SettingsWindow::closeEvent(QCloseEvent* event)
 
 void SettingsWindow::addPages()
 {
+  addCategoryHeading(tr("General"));
   addWidget(
     m_general_settings = new InterfaceSettingsWidget(this, m_ui.settingsContainer), tr("Interface"),
     QStringLiteral("settings-3-line"),
@@ -109,6 +111,19 @@ void SettingsWindow::addPages()
     m_bios_settings = new BIOSSettingsWidget(this, m_ui.settingsContainer), tr("BIOS"), QStringLiteral("chip-line"),
     tr("<strong>BIOS Settings</strong><hr>These options control which BIOS is used and how it will be "
        "patched.<br><br>Mouse over an option for additional information, and Shift+Wheel to scroll this panel."));
+  if (!isPerGameSettings())
+  {
+    addWidget(new SaveSyncSettingsWidget(this, m_ui.settingsContainer), tr("Save Sync"), QStringLiteral("refresh-line"),
+              tr("<strong>Save Sync</strong><hr>Keeps memory cards, save states and game settings the same on all your "
+                 "devices, through a synced folder or a WebDAV server. Mouse over an option for additional "
+                 "information."));
+    addWidget(
+      m_folder_settings = new FolderSettingsWidget(this, m_ui.settingsContainer), tr("Folders"),
+      QStringLiteral("folder-settings-line"),
+      tr("<strong>Folder Settings</strong><hr>These options control where Riverhorse will save runtime data files."));
+  }
+
+  addCategoryHeading(tr("System"));
   addWidget(
     m_console_settings = new ConsoleSettingsWidget(this, m_ui.settingsContainer), tr("Console"),
     QStringLiteral("chip-2-line"),
@@ -124,6 +139,7 @@ void SettingsWindow::addPages()
     QStringLiteral("memcard-line"),
     tr("<strong>Memory Card Settings</strong><hr>This page lets you control what mode the memory card emulation will "
        "function in, and where the images for these cards will be stored on disk."));
+  addCategoryHeading(tr("Video and Audio"));
   addWidget(m_graphics_settings = new GraphicsSettingsWidget(this, m_ui.settingsContainer), tr("Graphics"),
             QStringLiteral("image-fill"),
             tr("<strong>Graphics Settings</strong><hr>These options control how the graphics of the emulated console "
@@ -139,6 +155,7 @@ void SettingsWindow::addPages()
     QStringLiteral("volume-up-line"),
     tr("<strong>Audio Settings</strong><hr>These options control the audio output of the console. Mouse over an option "
        "for additional information."));
+  addCategoryHeading(tr("More"));
   {
     QString title(tr("Achievements"));
     QString icon_text(QStringLiteral("trophy-line"));
@@ -165,19 +182,6 @@ void SettingsWindow::addPages()
     }
   }
 
-  if (!isPerGameSettings())
-  {
-    addWidget(new SaveSyncSettingsWidget(this, m_ui.settingsContainer), tr("Save Sync"),
-              QStringLiteral("refresh-line"),
-              tr("<strong>Save Sync</strong><hr>Keeps memory cards, save states and game settings the same on all your "
-                 "devices, through a synced folder or a WebDAV server. Mouse over an option for additional "
-                 "information."));
-    addWidget(
-      m_folder_settings = new FolderSettingsWidget(this, m_ui.settingsContainer), tr("Folders"),
-      QStringLiteral("folder-settings-line"),
-      tr("<strong>Folder Settings</strong><hr>These options control where Riverhorse will save runtime data files."));
-  }
-
   addWidget(m_advanced_settings = new AdvancedSettingsWidget(this, m_ui.settingsContainer), tr("Advanced"),
             QStringLiteral("alert-line"),
             tr("<strong>Advanced Settings</strong><hr>These options control logging and internal behavior of the "
@@ -190,13 +194,18 @@ void SettingsWindow::addPages()
 void SettingsWindow::reloadPages()
 {
   const int min_count = isPerGameSettings() ? 1 : 0;
-  while (m_ui.settingsContainer->count() > min_count)
+  for (int row = m_ui.settingsCategory->count() - 1; row >= 0; row--)
   {
-    const int row = m_ui.settingsContainer->count() - 1;
+    const QVariant page = m_ui.settingsCategory->item(row)->data(Qt::UserRole);
+    if (page.isValid() && page.toInt() < min_count)
+      break;
 
     delete m_ui.settingsCategory->takeItem(row);
+  }
 
-    QWidget* widget = m_ui.settingsContainer->widget(row);
+  while (m_ui.settingsContainer->count() > min_count)
+  {
+    QWidget* widget = m_ui.settingsContainer->widget(m_ui.settingsContainer->count() - 1);
     m_ui.settingsContainer->removeWidget(widget);
     delete widget;
   }
@@ -224,7 +233,7 @@ void SettingsWindow::connectUi()
   }
 
   m_ui.settingsCategory->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
-  m_ui.settingsCategory->setCurrentRow(0);
+  m_ui.settingsCategory->setCurrentRow(getCategoryRow(0));
   m_ui.settingsContainer->setCurrentIndex(0);
   m_ui.helpText->setText(getCategoryHelpText(0));
   connect(m_ui.settingsCategory, &QListWidget::currentRowChanged, this, &SettingsWindow::onCategoryCurrentRowChanged);
@@ -237,16 +246,42 @@ void SettingsWindow::connectUi()
     connect(m_ui.clearGameSettings, &QPushButton::clicked, this, &SettingsWindow::onClearSettingsClicked);
 }
 
+void SettingsWindow::addCategoryHeading(const QString& title)
+{
+  QListWidgetItem* item = new QListWidgetItem(title, m_ui.settingsCategory);
+  item->setFlags(Qt::NoItemFlags);
+  QFont font(item->font());
+  font.setBold(true);
+  font.setCapitalization(QFont::AllUppercase);
+  font.setPointSizeF(font.pointSizeF() * 0.85);
+  item->setFont(font);
+  item->setTextAlignment(Qt::AlignLeft | Qt::AlignBottom);
+  item->setSizeHint(QSize(0, QFontMetrics(font).height() * 2));
+}
+
 void SettingsWindow::addWidget(QWidget* widget, QString title, QString icon, QString help_text)
 {
   QListWidgetItem* item = new QListWidgetItem(m_ui.settingsCategory);
   item->setText(title);
+  item->setData(Qt::UserRole, m_ui.settingsContainer->count());
   if (!icon.isEmpty())
     item->setIcon(QIcon::fromTheme(icon));
 
   m_ui.settingsContainer->addWidget(widget);
 
   m_category_help_text.push_back(std::move(help_text));
+}
+
+int SettingsWindow::getCategoryRow(int page) const
+{
+  for (int row = 0; row < m_ui.settingsCategory->count(); row++)
+  {
+    const QVariant item_page = m_ui.settingsCategory->item(row)->data(Qt::UserRole);
+    if (item_page.isValid() && item_page.toInt() == page)
+      return row;
+  }
+
+  return -1;
 }
 
 void SettingsWindow::setCategory(const char* category)
@@ -256,7 +291,8 @@ void SettingsWindow::setCategory(const char* category)
 
   for (int i = 0; i < m_ui.settingsCategory->count(); i++)
   {
-    if (translated_category == m_ui.settingsCategory->item(i)->text())
+    const QListWidgetItem* item = m_ui.settingsCategory->item(i);
+    if (item->data(Qt::UserRole).isValid() && translated_category == item->text())
     {
       // will also update the visible widget
       m_ui.settingsCategory->setCurrentRow(i);
@@ -267,9 +303,14 @@ void SettingsWindow::setCategory(const char* category)
 
 void SettingsWindow::onCategoryCurrentRowChanged(int row)
 {
-  DebugAssert(row < static_cast<int>(MAX_SETTINGS_WIDGETS));
-  m_ui.settingsContainer->setCurrentIndex(row);
-  m_ui.helpText->setText(getCategoryHelpText(row));
+  const QListWidgetItem* item = m_ui.settingsCategory->item(row);
+  if (!item || !item->data(Qt::UserRole).isValid())
+    return;
+
+  const int page = item->data(Qt::UserRole).toInt();
+  DebugAssert(page < static_cast<int>(MAX_SETTINGS_WIDGETS));
+  m_ui.settingsContainer->setCurrentIndex(page);
+  m_ui.helpText->setText(getCategoryHelpText(page));
 }
 
 void SettingsWindow::onRestoreDefaultsClicked()
@@ -365,7 +406,7 @@ bool SettingsWindow::eventFilter(QObject* object, QEvent* event)
     if (m_current_help_widget)
     {
       m_current_help_widget = nullptr;
-      m_ui.helpText->setText(getCategoryHelpText(m_ui.settingsCategory->currentRow()));
+      m_ui.helpText->setText(getCategoryHelpText(m_ui.settingsContainer->currentIndex()));
     }
   }
   else if (event->type() == QEvent::Wheel)
@@ -377,9 +418,10 @@ bool SettingsWindow::eventFilter(QObject* object, QEvent* event)
   return QWidget::eventFilter(object, event);
 }
 
-QString SettingsWindow::getCategoryHelpText(int row) const
+QString SettingsWindow::getCategoryHelpText(int page) const
 {
-  return (row >= 0 && static_cast<size_t>(row) < m_category_help_text.size()) ? m_category_help_text[row] : QString();
+  return (page >= 0 && static_cast<size_t>(page) < m_category_help_text.size()) ? m_category_help_text[page] :
+                                                                                  QString();
 }
 
 bool SettingsWindow::handleWheelEvent(QWheelEvent* event)

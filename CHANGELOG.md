@@ -50,6 +50,8 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
   the rcheevos version as RetroAchievements asks.
 - Qt 6.12.1 (the Flatpak uses the KDE 6.11 runtime), and updated libpng, zlib,
   zstd, libwebp, FreeType, HarfBuzz, MoltenVK, shaderc and SPIRV-Cross.
+- The desktop Settings sidebar is split into General, System, Video and Audio,
+  and More; Save Sync and Folders are under General.
 
 ## 1.4.0 (2026-11-26)
 
