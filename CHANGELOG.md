@@ -17,7 +17,8 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
   stick or the mouse aims) or a DualShock while the game runs, with a message
   saying how to play. Saved controller settings are not changed, and games
   with their own controller settings or input profile are left alone.
-  Settings → Controllers (Global Settings), on by default.
+  Settings → Controllers (Global Settings), on by default. The libretro core
+  keeps the port devices set in the frontend.
 - Widescreen Patches and 60 FPS Patches: turn on every game's widescreen or
   60 FPS patch from the patch database at once, instead of game by game.
   Settings → Graphics (desktop) or Essentials (Big Picture). The libretro

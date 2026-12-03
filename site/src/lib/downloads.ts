@@ -59,6 +59,7 @@ export function summariseDownloads(releases: Release[]): DownloadSummary {
 }
 
 const number = (value: number) => value.toLocaleString('en');
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
 
 export function renderDownloads(summary: DownloadSummary): string {
 	const platformRows = PLATFORM_NAMES.map((name, index) => {
@@ -68,8 +69,8 @@ export function renderDownloads(summary: DownloadSummary): string {
 	}).join('');
 
 	const releaseRows = summary.releases.map(release =>
-		`<tr><td><a href="https://github.com/thenotoriousfox/riverhorse/releases/tag/${release.tag}">${release.tag}</a></td>`
-		+ `<td>${release.date}</td><td class="num"><strong>${number(release.total)}</strong></td>`
+		`<tr><td><a href="https://github.com/thenotoriousfox/riverhorse/releases/tag/${encodeURIComponent(release.tag)}">${escapeHtml(release.tag)}</a></td>`
+		+ `<td>${escapeHtml(release.date)}</td><td class="num"><strong>${number(release.total)}</strong></td>`
 		+ release.byPlatform.map(count => `<td class="num">${number(count)}</td>`).join('') + '</tr>').join('');
 
 	return `<p class="stat-total"><strong>${number(summary.total)}</strong> downloads across ${summary.releases.length} releases</p>`

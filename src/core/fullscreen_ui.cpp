@@ -5064,11 +5064,15 @@ void FullscreenUI::DrawControllerSettingsPage()
 
   if (!IsEditingGameSettings(bsi))
   {
-    DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_GAMEPAD, "Automatic Controller Setup"),
-                      FSUI_CSTR("When a game needs a light gun or analog sticks and port 1 has a controller it can't "
-                                "use, port 1 is set up for that game while it runs. Your controller settings are not "
-                                "changed."),
-                      "ControllerPorts", "AutomaticControllerSetup", true);
+    if (DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_GAMEPAD, "Automatic Controller Setup"),
+                          FSUI_CSTR("When a game needs a light gun or analog sticks and port 1 has a controller it "
+                                    "can't use, port 1 is set up for that game while it runs. Your controller settings "
+                                    "are not changed."),
+                          "ControllerPorts", "AutomaticControllerSetup", true) &&
+        System::IsValid())
+    {
+      Host::RunOnCPUThread([]() { System::ReloadGameSettings(false); });
+    }
   }
 
   MenuHeading(FSUI_CSTR("Multitap"));

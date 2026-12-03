@@ -50,15 +50,18 @@ def main():
     args = parser.parse_args()
 
     commit = args.commit or latest_commit()
-    raw = f"https://raw.githubusercontent.com/{REPOSITORY}/{commit}"
-    database = write_text(DATABASE_FILE, fetch(f"{raw}/gamecontrollerdb.txt"))
-    write_text(LICENSE_FILE, fetch(f"{raw}/LICENSE"))
-
     with open(NOTICE_FILE, encoding="utf-8") as f:
         notice = f.read()
     notice, replaced = NOTICE_COMMIT.subn(rf"\g<1>{commit[:8]}", notice)
     if replaced != 1:
         raise SystemExit("NOTICE.md has no SDL_GameControllerDB entry to update")
+
+    raw = f"https://raw.githubusercontent.com/{REPOSITORY}/{commit}"
+    database_data = fetch(f"{raw}/gamecontrollerdb.txt")
+    license_data = fetch(f"{raw}/LICENSE")
+
+    database = write_text(DATABASE_FILE, database_data)
+    write_text(LICENSE_FILE, license_data)
     with open(NOTICE_FILE, "w", encoding="utf-8", newline="\n") as f:
         f.write(notice)
 

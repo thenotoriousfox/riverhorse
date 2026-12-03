@@ -4,6 +4,7 @@
 #include "controllerglobalsettingswidget.h"
 #include "controllersettingswindow.h"
 #include "controllersettingwidgetbinder.h"
+#include "qthost.h"
 #include "qtutils.h"
 #include "settingwidgetbinder.h"
 
@@ -52,6 +53,8 @@ ControllerGlobalSettingsWidget::ControllerGlobalSettingsWidget(QWidget* parent, 
                                                               false);
   SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.automaticControllerSetup, "ControllerPorts",
                                                "AutomaticControllerSetup", true);
+  connect(m_ui.automaticControllerSetup, &QCheckBox::checkStateChanged, this,
+          []() { g_emu_thread->reloadGameSettings(); });
   SettingWidgetBinder::BindWidgetToEnumSetting(sif, m_ui.multitapMode, "ControllerPorts", "MultitapMode",
                                                &Settings::ParseMultitapModeName, &Settings::GetMultitapModeName,
                                                Settings::DEFAULT_MULTITAP_MODE);

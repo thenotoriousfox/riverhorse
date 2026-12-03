@@ -10,6 +10,8 @@
 #include "common/memory_settings_interface.h"
 
 #include <array>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -17,7 +19,7 @@ namespace ControllerAutoSetup {
 static constexpr const char* PORT_SECTION = "Pad1";
 
 static u16 ControllerBit(ControllerType type);
-static bool IsGamepadBinding(const std::vector<std::string>& bindings);
+static std::optional<std::string> GetGamepadDevice(const std::vector<std::string>& bindings);
 static void CopyBinding(const SettingsInterface& base, SettingsInterface* profile, const char* from, const char* to);
 static void SetupGunCon(const SettingsInterface& base, SettingsInterface* profile, std::string* message);
 static void SetupAnalogController(const SettingsInterface& base, SettingsInterface* profile, std::string* message);
@@ -28,16 +30,17 @@ u16 ControllerAutoSetup::ControllerBit(ControllerType type)
   return static_cast<u16>(1u << static_cast<u32>(type));
 }
 
-bool ControllerAutoSetup::IsGamepadBinding(const std::vector<std::string>& bindings)
+std::optional<std::string> ControllerAutoSetup::GetGamepadDevice(const std::vector<std::string>& bindings)
 {
   for (const std::string& binding : bindings)
   {
     const std::string_view view(binding);
-    if (!view.starts_with("Keyboard") && !view.starts_with("Pointer"))
-      return true;
+    const std::string_view::size_type separator = view.find('/');
+    if (separator != std::string_view::npos && !view.starts_with("Keyboard") && !view.starts_with("Pointer"))
+      return std::string(view.substr(0, separator));
   }
 
-  return false;
+  return std::nullopt;
 }
 
 void ControllerAutoSetup::CopyBinding(const SettingsInterface& base, SettingsInterface* profile, const char* from,
@@ -55,7 +58,7 @@ void ControllerAutoSetup::SetupGunCon(const SettingsInterface& base, SettingsInt
   CopyBinding(base, profile, "Start", "A");
   CopyBinding(base, profile, "Cross", "B");
 
-  if (IsGamepadBinding(base.GetStringList(PORT_SECTION, "Cross")))
+  if (GetGamepadDevice(base.GetStringList(PORT_SECTION, "Cross")).has_value())
   {
     CopyBinding(base, profile, "R2", "Trigger");
     CopyBinding(base, profile, "L2", "ShootOffscreen");
@@ -82,11 +85,9 @@ void ControllerAutoSetup::SetupAnalogController(const SettingsInterface& base, S
 {
   profile->SetStringValue(PORT_SECTION, "Type", Controller::GetControllerInfo(ControllerType::AnalogController)->name);
 
-  const std::vector<std::string> up_bindings = base.GetStringList(PORT_SECTION, "Up");
-  if (!base.ContainsValue(PORT_SECTION, "LLeft") && IsGamepadBinding(up_bindings))
+  const std::optional<std::string> device = GetGamepadDevice(base.GetStringList(PORT_SECTION, "Up"));
+  if (!base.ContainsValue(PORT_SECTION, "LLeft") && device.has_value())
   {
-    const std::string_view up(up_bindings.front());
-    const std::string device(up.substr(0, up.find('/')));
     static constexpr std::array<std::pair<const char*, const char*>, 4> stick = {{
       {"LLeft", "-LeftX"},
       {"LRight", "+LeftX"},
@@ -94,7 +95,7 @@ void ControllerAutoSetup::SetupAnalogController(const SettingsInterface& base, S
       {"LDown", "+LeftY"},
     }};
     for (const auto& [key, axis] : stick)
-      profile->SetStringValue(PORT_SECTION, key, fmt::format("{}/{}", device, axis).c_str());
+      profile->SetStringValue(PORT_SECTION, key, fmt::format("{}/{}", device.value(), axis).c_str());
   }
 
   *message =

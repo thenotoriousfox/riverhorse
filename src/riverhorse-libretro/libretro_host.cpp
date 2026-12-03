@@ -177,6 +177,7 @@ bool LibretroHost::InitializeConfig()
   si.SetBoolValue("Display", "ShowOSDMessages", false);
   si.SetBoolValue("Logging", "LogToConsole", false);
   si.SetBoolValue("Logging", "LogToFile", false);
+  si.SetBoolValue("ControllerPorts", "AutomaticControllerSetup", false);
 
   for (u32 i = 0; i < static_cast<u32>(InputSourceType::Count); i++)
     si.SetBoolValue("InputSources", InputManager::InputSourceToString(static_cast<InputSourceType>(i)), false);

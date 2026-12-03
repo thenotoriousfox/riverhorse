@@ -9,6 +9,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -118,6 +119,7 @@ bool SDLAudioStream::OpenDevice(Error* error)
 
   DEV_LOG("Requested {} frame buffer", buffer_frames);
 
+  m_callback_buffer.resize(std::max(buffer_frames, CHUNK_SIZE) * m_output_channels);
   BaseInitialize(sample_readers[static_cast<size_t>(m_parameters.expansion_mode)]);
   SDL_ResumeAudioStreamDevice(m_stream);
 
@@ -146,11 +148,12 @@ void SDLAudioStream::AudioCallback(void* userdata, SDL_AudioStream* stream, int 
 {
   SDLAudioStream* const this_ptr = static_cast<SDLAudioStream*>(userdata);
   const u32 frame_size = sizeof(SampleType) * this_ptr->m_output_channels;
-  const u32 num_frames = static_cast<u32>(additional_amount) / frame_size;
-  if (num_frames == 0)
-    return;
-
-  this_ptr->m_callback_buffer.resize(num_frames * this_ptr->m_output_channels);
-  this_ptr->ReadFrames(this_ptr->m_callback_buffer.data(), num_frames);
-  SDL_PutAudioStreamData(stream, this_ptr->m_callback_buffer.data(), static_cast<int>(num_frames * frame_size));
+  const u32 buffer_frames = static_cast<u32>(this_ptr->m_callback_buffer.size()) / this_ptr->m_output_channels;
+  for (u32 remaining = static_cast<u32>(additional_amount) / frame_size; remaining > 0;)
+  {
+    const u32 num_frames = std::min(remaining, buffer_frames);
+    this_ptr->ReadFrames(this_ptr->m_callback_buffer.data(), num_frames);
+    SDL_PutAudioStreamData(stream, this_ptr->m_callback_buffer.data(), static_cast<int>(num_frames * frame_size));
+    remaining -= num_frames;
+  }
 }
