@@ -3,16 +3,23 @@
 
 #include "qtutils.h"
 
+#include "core/game_card.h"
 #include "core/game_list.h"
+#include "core/settings.h"
 #include "core/system.h"
 
 #include "common/log.h"
 
+#include <QtConcurrent/QtConcurrent>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QMetaObject>
 #include <QtGui/QDesktopServices>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QKeyEvent>
+#include <QtGui/QLinearGradient>
+#include <QtGui/QPainter>
+#include <QtGui/QPainterPath>
+#include <QtGui/QPixmap>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QDialog>
 #include <QtWidgets/QHeaderView>
@@ -298,6 +305,91 @@ QIcon GetIconForEntryType(GameList::EntryType type)
 QIcon GetIconForCompatibility(GameDatabase::CompatibilityRating rating)
 {
   return QIcon(QStringLiteral(":/icons/star-%1.png").arg(static_cast<u32>(rating)));
+}
+
+static QPixmap CreateTitleCardPixmap(const GameList::Entry* entry, const QSize& size, qreal dpr)
+{
+  static constexpr qreal TITLE_HEIGHT_FRACTION = 0.13;
+  static constexpr qreal MIN_HEIGHT_FOR_REGION_BADGE = 96.0;
+
+  QPixmap pm(size * dpr);
+  pm.setDevicePixelRatio(dpr);
+  pm.fill(Qt::transparent);
+
+  const QRectF rect(QPointF(0, 0), QSizeF(size));
+  const qreal rounding = std::max(rect.height() * 0.03, 3.0);
+  const qreal padding = rect.width() * 0.08;
+  const QColor accent = QColor::fromRgb(GameCard::GetAccentRGB(entry));
+  const QColor shade =
+    QColor::fromRgbF(accent.redF() * GameCard::SHADE_FACTOR, accent.greenF() * GameCard::SHADE_FACTOR,
+                     accent.blueF() * GameCard::SHADE_FACTOR);
+
+  QPainter painter(&pm);
+  painter.setRenderHint(QPainter::Antialiasing);
+  QLinearGradient gradient(rect.topLeft(), rect.bottomLeft());
+  gradient.setColorAt(0.0, accent);
+  gradient.setColorAt(1.0, shade);
+  QPainterPath card;
+  card.addRoundedRect(rect, rounding, rounding);
+  painter.fillPath(card, gradient);
+
+  QFont title_font = painter.font();
+  title_font.setBold(true);
+  title_font.setPixelSize(std::max(static_cast<int>(rect.height() * TITLE_HEIGHT_FRACTION), 7));
+  painter.setFont(title_font);
+  painter.setPen(Qt::white);
+  const QRectF title_rect = rect.adjusted(padding, padding, -padding, -padding * 2.0);
+  const std::string_view title = GameCard::GetDisplayTitle(entry->title);
+  painter.drawText(title_rect, Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap,
+                   QString::fromUtf8(title.data(), static_cast<qsizetype>(title.size())));
+
+  if (rect.height() >= MIN_HEIGHT_FOR_REGION_BADGE)
+  {
+    QFont badge_font = painter.font();
+    badge_font.setBold(false);
+    badge_font.setPixelSize(std::max(static_cast<int>(title_font.pixelSize() * 0.62), 7));
+    painter.setFont(badge_font);
+    const QString region = QString::fromUtf8(Settings::GetDiscRegionName(entry->region));
+    const QFontMetricsF metrics(badge_font);
+    const QSizeF badge_padding(metrics.height() * 0.5, metrics.height() * 0.2);
+    const QSizeF badge_size(metrics.horizontalAdvance(region) + badge_padding.width() * 2.0,
+                            metrics.height() + badge_padding.height() * 2.0);
+    const QRectF badge_rect(QPointF(rect.left() + padding, rect.bottom() - padding - badge_size.height()), badge_size);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(0, 0, 0, 110));
+    painter.drawRoundedRect(badge_rect, badge_rect.height() * 0.5, badge_rect.height() * 0.5);
+    painter.setPen(QColor(255, 255, 255, 230));
+    painter.drawText(badge_rect, Qt::AlignCenter, region);
+  }
+
+  return pm;
+}
+
+void LoadCoverPixmapForEntry(const GameList::Entry* entry, const QSize& size, qreal dpr, QObject* context,
+                             std::function<void(const QPixmap&)> callback)
+{
+  QtConcurrent::run([path = entry->path, serial = entry->serial, title = entry->title, size, dpr]() {
+    const std::string cover_path = GameList::GetCoverImagePath(path, serial, title);
+    QPixmap image;
+    if (cover_path.empty() || !image.load(QString::fromStdString(cover_path)))
+      return QPixmap();
+
+    image = image.scaled(size * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    image.setDevicePixelRatio(dpr);
+    return image;
+  }).then(context, [path = entry->path, size, dpr, callback = std::move(callback)](QPixmap image) {
+    if (image.isNull())
+    {
+      const auto lock = GameList::GetLock();
+      const GameList::Entry* entry = GameList::GetEntryForPath(path);
+      if (!entry)
+        return;
+
+      image = CreateTitleCardPixmap(entry, size, dpr);
+    }
+
+    callback(image);
+  });
 }
 
 qreal GetDevicePixelRatioForWidget(const QWidget* widget)

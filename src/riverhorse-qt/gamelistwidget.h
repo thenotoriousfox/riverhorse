@@ -56,6 +56,11 @@ public:
   bool isShowingGameIcons() const;
 
   const GameList::Entry* getSelectedEntry() const;
+  void selectEntry(const QString& path);
+
+  GameDetailsPanel* getDetailsPanel() const { return m_ui.detailsPanel; }
+  RecentGamesShelf* getRecentGamesShelf() const { return m_ui.recentGames; }
+  bool isShowingGameDetails() const;
 
 Q_SIGNALS:
   void refreshProgress(const QString& status, int current, int total);
@@ -87,11 +92,13 @@ public Q_SLOTS:
   void setShowCoverTitles(bool enabled);
   void setMergeDiscSets(bool enabled);
   void setShowGameIcons(bool enabled);
+  void setShowGameDetails(bool enabled);
   void gridZoomIn();
   void gridZoomOut();
   void gridIntScale(int int_scale);
   void refreshGridCovers();
   void onCoverFetchingChanged();
+  void onCoverImageLoaded(const QString& path);
 
 protected:
   void resizeEvent(QResizeEvent* event);
@@ -106,6 +113,9 @@ private:
   void saveTableViewColumnSortSettings();
   void listZoom(float delta);
   void updateToolbar();
+  void updateDetailsPanel();
+  void updateDetailsPanelVisibility();
+  void refreshRecentGames();
 
   Ui::GameListWidget m_ui;
 
@@ -118,4 +128,6 @@ private:
   Ui::EmptyGameListWidget m_empty_ui;
 
   GameListRefreshThread* m_refresh_thread = nullptr;
+
+  bool m_show_game_details = true;
 };

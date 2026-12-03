@@ -217,6 +217,7 @@ void GameListModel::loadOrGenerateCover(const GameList::Entry* ge)
   future.then(this, [this, path = ge->path](QPixmap pm) {
     m_cover_pixmap_cache.Insert(path, std::move(pm));
     invalidateImageForPath(path, Column_Cover);
+    emit coverImageLoaded(QString::fromStdString(path));
   });
 }
 
@@ -240,6 +241,7 @@ void GameListModel::loadThumbnail(const GameList::Entry* ge)
   future.then(this, [this, path = ge->path](QPixmap pm) {
     m_thumbnail_pixmap_cache.Insert(path, std::move(pm));
     invalidateImageForPath(path, Column_Thumbnail);
+    emit coverImageLoaded(QString::fromStdString(path));
   });
 }
 

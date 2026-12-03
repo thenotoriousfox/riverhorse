@@ -17,8 +17,11 @@ struct Entry;
 
 /// Generated cover cards for games without cover art.
 namespace GameCard {
+static constexpr float SHADE_FACTOR = 0.38f;
+
 /// Colour picked from the game's serial (or title), the same on every run.
 ImVec4 GetAccentColor(const GameList::Entry* entry);
+u32 GetAccentRGB(const GameList::Entry* entry);
 
 /// The title without trailing tags such as "(USA)", keeping disc numbers.
 std::string_view GetDisplayTitle(std::string_view title);

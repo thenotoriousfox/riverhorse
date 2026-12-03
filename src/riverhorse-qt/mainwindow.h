@@ -18,6 +18,7 @@
 #include <QtWidgets/QMainWindow>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QStackedWidget>
+#include <array>
 #include <memory>
 #include <optional>
 
@@ -218,6 +219,7 @@ private:
   void connectSignals();
 
   void updateEmulationActions(bool starting, bool running, bool cheevos_challenge_mode);
+  void updateToolBarActions(bool in_game);
   void updateStatusBarWidgetVisibility();
   void updateWindowTitle();
   void updateWindowState(bool force_visible = false);
@@ -267,6 +269,9 @@ private:
 
   /// Fills menu with save state info and handlers.
   void populateGameListContextMenu(const GameList::Entry* entry, QWidget* parent_window, QMenu* menu);
+  void populateGameLoadStateMenu(const GameList::Entry* entry, QMenu* load_state_menu, QAction* resume_action);
+  void launchGameListEntry(const GameList::Entry* entry, std::unique_lock<std::recursive_mutex>& lock);
+  void connectGameDetailsSignals();
 
   void populateLoadStateMenu(const char* game_serial, QMenu* menu);
   void populateSaveStateMenu(const char* game_serial, QMenu* menu);
@@ -311,6 +316,9 @@ private:
 
   bool m_was_paused_by_focus_loss = false;
   bool m_netplay_active = false;
+  std::optional<bool> m_toolbar_in_game;
+  QAction* m_toolbar_spacer = nullptr;
+  std::array<QAction*, 2> m_toolbar_separators = {};
   QPointer<NetplayLobbyWindow> m_netplay_lobby;
   bool m_open_debugger_on_start = false;
   bool m_relative_mouse_mode = false;

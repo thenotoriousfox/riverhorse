@@ -22,6 +22,8 @@ class QComboBox;
 class QFrame;
 class QKeyEvent;
 class QLabel;
+class QPixmap;
+class QSize;
 class QSlider;
 class QTableView;
 class QTreeView;
@@ -36,6 +38,7 @@ enum class CompatibilityRating : u8;
 }
 namespace GameList {
 enum class EntryType;
+struct Entry;
 }
 
 namespace QtUtils {
@@ -108,6 +111,9 @@ QIcon GetIconForRegion(DiscRegion region);
 /// Returns icon for entry type.
 QIcon GetIconForEntryType(GameList::EntryType type);
 QIcon GetIconForCompatibility(GameDatabase::CompatibilityRating rating);
+
+void LoadCoverPixmapForEntry(const GameList::Entry* entry, const QSize& size, qreal dpr, QObject* context,
+                             std::function<void(const QPixmap&)> callback);
 
 /// Returns the pixel ratio/scaling factor for a widget.
 qreal GetDevicePixelRatioForWidget(const QWidget* widget);

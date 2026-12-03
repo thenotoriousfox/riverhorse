@@ -48,6 +48,7 @@ public:
 
   static std::optional<Column> getColumnIdForName(std::string_view name);
   static const char* getColumnName(Column col);
+  static QString formatTimespan(time_t timespan);
 
   GameListModel(float cover_scale, bool show_cover_titles, bool show_game_icons, QObject* parent = nullptr);
   ~GameListModel();
@@ -87,6 +88,7 @@ public:
 
 Q_SIGNALS:
   void coverScaleChanged();
+  void coverImageLoaded(const QString& path);
 
 private:
   /// The purpose of this cache is to stop us trying to constantly extract memory card icons, when we know a game
@@ -116,8 +118,6 @@ private:
 
   const QPixmap& getIconPixmapForEntry(const GameList::Entry* ge) const;
   static void fixIconPixmapSize(QPixmap& pm);
-
-  static QString formatTimespan(time_t timespan);
 
   std::optional<GameList::EntryList> m_taken_entries;
 

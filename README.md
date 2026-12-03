@@ -67,6 +67,7 @@ The current release is 1.4.0; downloads are on [riverhorse.app](https://riverhor
 
 - Fullscreen interface with dark, light and high-contrast themes
 - Home screen with a "Continue Playing" card and library cover shelves; games without cover art get generated title cards
+- Desktop game list with a details panel (cover, play time, checkpoints, Play and Resume) and Continue Playing cards
 - In-game side panel with quick graphics toggles
 - Rewind timeline: scrub through rewind snapshots and carry on from any of them
 - Border overlays (bezels) around the game

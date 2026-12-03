@@ -9,6 +9,7 @@
 #include "coverdownloaddialog.h"
 #include "debuggerwindow.h"
 #include "displaywidget.h"
+#include "gamedetailspanel.h"
 #include "gamelistmodel.h"
 #include "gamelistsettingswidget.h"
 #include "gamelistwidget.h"
@@ -19,6 +20,7 @@
 #include "memoryscannerwindow.h"
 #include "qthost.h"
 #include "qtutils.h"
+#include "recentgamesshelf.h"
 #include "selectdiscdialog.h"
 #include "settingswindow.h"
 #include "settingwidgetbinder.h"
@@ -51,6 +53,7 @@
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QProgressBar>
 #include <QtWidgets/QStyleFactory>
+#include <QtWidgets/QWidgetAction>
 #include <cmath>
 
 #ifdef _WIN32
@@ -780,6 +783,62 @@ void MainWindow::destroySubWindows()
   LogWindow::destroy();
 }
 
+void MainWindow::populateGameLoadStateMenu(const GameList::Entry* entry, QMenu* load_state_menu, QAction* resume_action)
+{
+  if (entry->serial.empty())
+    return;
+
+  std::vector<SaveStateInfo> available_states(System::GetAvailableSaveStates(entry->serial.c_str()));
+  const QString timestamp_format = QLocale::system().dateTimeFormat(QLocale::ShortFormat);
+  const bool challenge_mode = Achievements::IsHardcoreModeActive();
+  for (SaveStateInfo& ssi : available_states)
+  {
+    if (ssi.global)
+      continue;
+
+    const s32 slot = ssi.slot;
+    const QDateTime timestamp(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(ssi.timestamp)));
+    const QString timestamp_str(timestamp.toString(timestamp_format));
+
+    QAction* action;
+    if (slot < 0)
+    {
+      if (!resume_action)
+        continue;
+
+      resume_action->setText(tr("Resume (%1)").arg(timestamp_str));
+      resume_action->setEnabled(!challenge_mode);
+      action = resume_action;
+    }
+    else
+    {
+      load_state_menu->setEnabled(true);
+      action = load_state_menu->addAction(tr("Game Save %1 (%2)").arg(slot).arg(timestamp_str));
+    }
+
+    action->setDisabled(challenge_mode);
+    connect(action, &QAction::triggered, [this, game_path = entry->path, path = std::move(ssi.path)]() {
+      startFile(game_path, std::move(path), std::nullopt);
+    });
+  }
+
+  std::vector<SaveStateInfo> checkpoints(System::GetCheckpoints(entry->serial));
+  if (!checkpoints.empty())
+  {
+    load_state_menu->setEnabled(true);
+    load_state_menu->addSeparator();
+    for (SaveStateInfo& checkpoint : checkpoints)
+    {
+      const QDateTime timestamp(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(checkpoint.timestamp)));
+      QAction* action = load_state_menu->addAction(tr("Checkpoint (%1)").arg(timestamp.toString(timestamp_format)));
+      action->setDisabled(challenge_mode);
+      connect(action, &QAction::triggered, [this, game_path = entry->path, path = std::move(checkpoint.path)]() {
+        startFile(game_path, std::move(path), std::nullopt);
+      });
+    }
+  }
+}
+
 void MainWindow::populateGameListContextMenu(const GameList::Entry* entry, QWidget* parent_window, QMenu* menu)
 {
   QAction* resume_action = nullptr;
@@ -793,54 +852,7 @@ void MainWindow::populateGameListContextMenu(const GameList::Entry* entry, QWidg
     load_state_menu = menu->addMenu(tr("Load State"));
     load_state_menu->setEnabled(false);
 
-    if (!entry->serial.empty())
-    {
-      std::vector<SaveStateInfo> available_states(System::GetAvailableSaveStates(entry->serial.c_str()));
-      const QString timestamp_format = QLocale::system().dateTimeFormat(QLocale::ShortFormat);
-      const bool challenge_mode = Achievements::IsHardcoreModeActive();
-      for (SaveStateInfo& ssi : available_states)
-      {
-        if (ssi.global)
-          continue;
-
-        const s32 slot = ssi.slot;
-        const QDateTime timestamp(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(ssi.timestamp)));
-        const QString timestamp_str(timestamp.toString(timestamp_format));
-
-        QAction* action;
-        if (slot < 0)
-        {
-          resume_action->setText(tr("Resume (%1)").arg(timestamp_str));
-          resume_action->setEnabled(!challenge_mode);
-          action = resume_action;
-        }
-        else
-        {
-          load_state_menu->setEnabled(true);
-          action = load_state_menu->addAction(tr("Game Save %1 (%2)").arg(slot).arg(timestamp_str));
-        }
-
-        action->setDisabled(challenge_mode);
-        connect(action, &QAction::triggered,
-                [this, entry, path = std::move(ssi.path)]() { startFile(entry->path, std::move(path), std::nullopt); });
-      }
-
-      std::vector<SaveStateInfo> checkpoints(System::GetCheckpoints(entry->serial));
-      if (!checkpoints.empty())
-      {
-        load_state_menu->setEnabled(true);
-        load_state_menu->addSeparator();
-        for (SaveStateInfo& checkpoint : checkpoints)
-        {
-          const QDateTime timestamp(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(checkpoint.timestamp)));
-          QAction* action = load_state_menu->addAction(tr("Checkpoint (%1)").arg(timestamp.toString(timestamp_format)));
-          action->setDisabled(challenge_mode);
-          connect(action, &QAction::triggered, [this, entry, path = std::move(checkpoint.path)]() {
-            startFile(entry->path, std::move(path), std::nullopt);
-          });
-        }
-      }
-    }
+    populateGameLoadStateMenu(entry, load_state_menu, resume_action);
   }
 
   QAction* open_memory_cards_action = menu->addAction(tr("Edit Memory Cards..."));
@@ -1459,7 +1471,12 @@ void MainWindow::onGameListSelectionChanged()
 void MainWindow::onGameListEntryActivated()
 {
   auto lock = GameList::GetLock();
-  const GameList::Entry* entry = resolveDiscSetEntry(m_game_list_widget->getSelectedEntry(), lock);
+  launchGameListEntry(m_game_list_widget->getSelectedEntry(), lock);
+}
+
+void MainWindow::launchGameListEntry(const GameList::Entry* entry, std::unique_lock<std::recursive_mutex>& lock)
+{
+  entry = resolveDiscSetEntry(entry, lock);
   if (!entry)
     return;
 
@@ -1492,6 +1509,39 @@ void MainWindow::onGameListEntryActivated()
 
   // only resume if the option is enabled, and we have one for this game
   startFile(entry->path, std::move(save_path), std::nullopt);
+}
+
+void MainWindow::connectGameDetailsSignals()
+{
+  GameDetailsPanel* const panel = m_game_list_widget->getDetailsPanel();
+  connect(panel, &GameDetailsPanel::stateRequested, this, [this, panel](const QString& state_path) {
+    startFile(panel->getEntryPath(), state_path.toStdString(), std::nullopt);
+  });
+  connect(panel, &GameDetailsPanel::loadStateMenuRequested, this, [this, panel](QMenu* menu) {
+    const auto lock = GameList::GetLock();
+    if (const GameList::Entry* entry = GameList::GetEntryForPath(panel->getEntryPath()))
+      populateGameLoadStateMenu(entry, menu, nullptr);
+  });
+  connect(panel, &GameDetailsPanel::gameSettingsRequested, this, [panel]() {
+    const auto lock = GameList::GetLock();
+    if (const GameList::Entry* entry = GameList::GetEntryForPath(panel->getEntryPath()))
+      SettingsWindow::openGamePropertiesDialog(entry->path, entry->title, entry->serial, entry->region);
+  });
+  connect(panel, &GameDetailsPanel::openFolderRequested, this, [this, panel]() {
+    const QFileInfo fi(QString::fromStdString(panel->getEntryPath()));
+    QtUtils::OpenURL(this, QUrl::fromLocalFile(fi.absolutePath()));
+  });
+
+  RecentGamesShelf* const shelf = m_game_list_widget->getRecentGamesShelf();
+  connect(shelf, &RecentGamesShelf::playRequested, this, [this](const QString& path) {
+    auto lock = GameList::GetLock();
+    launchGameListEntry(GameList::GetEntryForPath(path.toStdString()), lock);
+  });
+  connect(shelf, &RecentGamesShelf::resumeRequested, this, [this](const QString& path) {
+    const auto lock = GameList::GetLock();
+    if (const GameList::Entry* entry = GameList::GetEntryForPath(path.toStdString()))
+      startFile(entry->path, System::GetGameSaveStateFileName(entry->serial, -1), std::nullopt);
+  });
 }
 
 void MainWindow::onGameListEntryContextMenuRequested(const QPoint& point)
@@ -1683,6 +1733,7 @@ void MainWindow::setupAdditionalUi()
   m_ui.actionGridViewShowTitles->setChecked(m_game_list_widget->isShowingGridCoverTitles());
   m_ui.actionMergeDiscSets->setChecked(m_game_list_widget->isMergingDiscSets());
   m_ui.actionShowGameIcons->setChecked(m_game_list_widget->isShowingGameIcons());
+  m_ui.actionShowGameDetails->setChecked(m_game_list_widget->isShowingGameDetails());
   if (s_use_central_widget)
   {
     m_ui.mainContainer = nullptr; // setCentralWidget() will delete this
@@ -1917,24 +1968,9 @@ void MainWindow::updateEmulationActions(bool starting, bool running, bool cheevo
 
   m_ui.actionViewGameProperties->setDisabled(starting || !running);
 
-  if (starting || running)
-  {
-    if (!m_ui.toolBar->actions().contains(m_ui.actionPowerOff))
-    {
-      m_ui.toolBar->insertAction(m_ui.actionResumeLastState, m_ui.actionPowerOff);
-      m_ui.toolBar->removeAction(m_ui.actionResumeLastState);
-    }
-  }
-  else
-  {
-    if (!m_ui.toolBar->actions().contains(m_ui.actionResumeLastState))
-    {
-      m_ui.toolBar->insertAction(m_ui.actionPowerOff, m_ui.actionResumeLastState);
-      m_ui.toolBar->removeAction(m_ui.actionPowerOff);
-    }
-
-    m_ui.actionViewGameProperties->setEnabled(false);
-  }
+  updateToolBarActions(starting || running);
+  m_game_list_widget->getDetailsPanel()->setStatesEnabled(!starting && !running);
+  m_game_list_widget->getRecentGamesShelf()->setStatesEnabled(!starting && !running);
 
   if (m_open_debugger_on_start && running)
     openCPUDebugger();
@@ -1942,6 +1978,43 @@ void MainWindow::updateEmulationActions(bool starting, bool running, bool cheevo
     m_open_debugger_on_start = false;
 
   m_ui.statusBar->clearMessage();
+}
+
+void MainWindow::updateToolBarActions(bool in_game)
+{
+  if (m_toolbar_in_game == in_game)
+    return;
+
+  if (!m_toolbar_spacer)
+  {
+    QWidget* const spacer = new QWidget(m_ui.toolBar);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    QWidgetAction* const spacer_action = new QWidgetAction(m_ui.toolBar);
+    spacer_action->setDefaultWidget(spacer);
+    m_toolbar_spacer = spacer_action;
+    for (QAction*& separator : m_toolbar_separators)
+    {
+      separator = new QAction(m_ui.toolBar);
+      separator->setSeparator(true);
+    }
+  }
+
+  m_toolbar_in_game = in_game;
+  m_ui.toolBar->clear();
+  if (in_game)
+  {
+    m_ui.toolBar->addActions({m_ui.actionPowerOff, m_ui.actionReset, m_ui.actionPause, m_ui.actionChangeDisc,
+                              m_ui.actionCheatsToolbar, m_ui.actionScreenshot, m_toolbar_separators[0],
+                              m_ui.actionLoadState, m_ui.actionSaveState, m_toolbar_separators[1],
+                              m_ui.actionFullscreen});
+  }
+  else
+  {
+    m_ui.toolBar->addActions({m_ui.actionStartFile, m_ui.actionStartBios, m_ui.actionStartFullscreenUI2,
+                              m_ui.actionNetplayLobby, m_toolbar_separators[0], m_ui.actionResumeLastState,
+                              m_ui.actionLoadState});
+  }
+  m_ui.toolBar->addActions({m_toolbar_spacer, m_ui.actionSettings2, m_ui.actionControllerSettings});
 }
 
 void MainWindow::updateStatusBarWidgetVisibility()
@@ -2201,6 +2274,7 @@ void MainWindow::connectSignals()
   connect(m_ui.actionOpenDataDirectory, &QAction::triggered, this, &MainWindow::onToolsOpenDataDirectoryTriggered);
   connect(m_ui.actionMergeDiscSets, &QAction::triggered, m_game_list_widget, &GameListWidget::setMergeDiscSets);
   connect(m_ui.actionShowGameIcons, &QAction::triggered, m_game_list_widget, &GameListWidget::setShowGameIcons);
+  connect(m_ui.actionShowGameDetails, &QAction::triggered, m_game_list_widget, &GameListWidget::setShowGameDetails);
   connect(m_ui.actionGridViewShowTitles, &QAction::triggered, m_game_list_widget, &GameListWidget::setShowCoverTitles);
   connect(m_ui.actionGridViewZoomIn, &QAction::triggered, m_game_list_widget, [this]() {
     if (isShowingGameList())
@@ -2255,6 +2329,7 @@ void MainWindow::connectSignals()
           &MainWindow::onGameListEntryContextMenuRequested, Qt::QueuedConnection);
   connect(m_game_list_widget, &GameListWidget::addGameDirectoryRequested, this,
           [this]() { getSettingsDialog()->getGameListSettingsWidget()->addSearchDirectory(this); });
+  connectGameDetailsSignals();
 
   SettingWidgetBinder::BindWidgetToBoolSetting(nullptr, m_ui.actionDisableAllEnhancements, "Main",
                                                "DisableAllEnhancements", false);

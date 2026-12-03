@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include "gamelistwidget.h"
+#include "gamedetailspanel.h"
 #include "gamelistmodel.h"
 #include "gamelistrefreshthread.h"
 #include "qthost.h"
 #include "qtutils.h"
+#include "recentgamesshelf.h"
 
 #include "core/game_list.h"
 #include "core/host.h"
@@ -23,9 +25,11 @@
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QScrollBar>
+#include <QtWidgets/QSplitter>
 #include <QtWidgets/QStyledItemDelegate>
 
 static constexpr float MIN_SCALE = 0.1f;
+static constexpr int DEFAULT_DETAILS_PANEL_WIDTH = 280;
 static constexpr float MAX_SCALE = 2.0f;
 
 static const char* SUPPORTED_FORMATS_STRING =
@@ -173,6 +177,7 @@ void GameListWidget::initialize()
   connect(m_ui.filterRegion, &QComboBox::currentIndexChanged, this, [this](int index) {
     m_sort_model->setFilterRegion((index == 0) ? DiscRegion::Count : static_cast<DiscRegion>(index - 1));
   });
+  m_ui.searchText->addAction(QIcon::fromTheme(QStringLiteral("search-line")), QLineEdit::LeadingPosition);
   connect(m_ui.searchText, &QLineEdit::textChanged, this,
           [this](const QString& text) { m_sort_model->setFilterName(text); });
 
@@ -197,6 +202,8 @@ void GameListWidget::initialize()
 
   connect(m_table_view->selectionModel(), &QItemSelectionModel::currentChanged, this,
           &GameListWidget::onSelectionModelCurrentChanged);
+  connect(m_table_view->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+          &GameListWidget::updateDetailsPanel);
   connect(m_table_view, &QTableView::doubleClicked, this, &GameListWidget::onTableViewItemActivated);
   addLaunchShortcuts(m_table_view, &GameListWidget::onTableViewItemActivated);
   connect(m_table_view, &QTableView::customContextMenuRequested, this,
@@ -224,6 +231,8 @@ void GameListWidget::initialize()
 
   connect(m_list_view->selectionModel(), &QItemSelectionModel::currentChanged, this,
           &GameListWidget::onSelectionModelCurrentChanged);
+  connect(m_list_view->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+          &GameListWidget::updateDetailsPanel);
   connect(m_list_view, &GameListGridListView::zoomIn, this, &GameListWidget::gridZoomIn);
   connect(m_list_view, &GameListGridListView::zoomOut, this, &GameListWidget::gridZoomOut);
   connect(m_list_view, &QListView::doubleClicked, this, &GameListWidget::onListViewItemActivated);
@@ -240,6 +249,20 @@ void GameListWidget::initialize()
   connect(m_empty_ui.scanForNewGames, &QPushButton::clicked, this, [this]() { refresh(false); });
   m_ui.stack->insertWidget(2, m_empty_widget);
 
+  m_ui.splitter->setStretchFactor(0, 1);
+  m_ui.splitter->setStretchFactor(1, 0);
+  const int details_width =
+    Host::GetBaseIntSettingValue("UI", "GameListDetailsPanelWidth", DEFAULT_DETAILS_PANEL_WIDTH);
+  m_ui.splitter->setSizes({std::max(width() - details_width, 0), details_width});
+  connect(m_ui.splitter, &QSplitter::splitterMoved, this, [this]() {
+    Host::SetBaseIntSettingValue("UI", "GameListDetailsPanelWidth", m_ui.splitter->sizes().at(1));
+    Host::CommitBaseSettingChanges();
+  });
+  m_show_game_details = Host::GetBaseBoolSettingValue("UI", "GameListShowDetails", true);
+  connect(m_ui.detailsPanel, &GameDetailsPanel::playRequested, this, &GameListWidget::entryActivated);
+  connect(m_ui.recentGames, &RecentGamesShelf::gameSelected, this, &GameListWidget::selectEntry);
+  connect(m_model, &GameListModel::coverImageLoaded, this, &GameListWidget::onCoverImageLoaded);
+
   const bool grid_view = Host::GetBaseBoolSettingValue("UI", "GameListGridView", false);
   if (grid_view)
     m_ui.stack->setCurrentIndex(1);
@@ -248,6 +271,7 @@ void GameListWidget::initialize()
   setFocusProxy(grid_view ? static_cast<QWidget*>(m_list_view) : static_cast<QWidget*>(m_table_view));
 
   updateToolbar();
+  updateDetailsPanelVisibility();
   resizeTableViewColumnsToFit();
 }
 
@@ -334,6 +358,9 @@ void GameListWidget::onRefreshProgress(const QString& status, int current, int t
 void GameListWidget::onRefreshComplete()
 {
   m_model->refresh();
+  refreshRecentGames();
+  selectEntry(m_ui.recentGames->getMostRecentPath());
+  updateDetailsPanel();
   emit refreshComplete();
 
   AssertMsg(m_refresh_thread, "Has a refresh thread");
@@ -347,6 +374,7 @@ void GameListWidget::onRefreshComplete()
     m_ui.stack->setCurrentIndex(2);
     setFocusProxy(nullptr);
   }
+  updateDetailsPanelVisibility();
 }
 
 void GameListWidget::onSelectionModelCurrentChanged(const QModelIndex& current, const QModelIndex& previous)
@@ -493,6 +521,7 @@ void GameListWidget::showGameList()
   setFocusProxy(m_table_view);
   resizeTableViewColumnsToFit();
   updateToolbar();
+  updateDetailsPanel();
   emit layoutChange();
 }
 
@@ -509,6 +538,7 @@ void GameListWidget::showGameGrid()
   m_ui.stack->setCurrentIndex(1);
   setFocusProxy(m_list_view);
   updateToolbar();
+  updateDetailsPanel();
   emit layoutChange();
 }
 
@@ -540,6 +570,7 @@ void GameListWidget::setMergeDiscSets(bool enabled)
   Host::SetBaseBoolSettingValue("UI", "GameListMergeDiscSets", enabled);
   Host::CommitBaseSettingChanges();
   m_sort_model->setMergeDiscSets(enabled);
+  refreshRecentGames();
   updateToolbar();
   emit layoutChange();
 }
@@ -552,6 +583,47 @@ void GameListWidget::setShowGameIcons(bool enabled)
   Host::SetBaseBoolSettingValue("UI", "GameListShowGameIcons", enabled);
   Host::CommitBaseSettingChanges();
   m_model->setShowGameIcons(enabled);
+}
+
+bool GameListWidget::isShowingGameDetails() const
+{
+  return m_show_game_details;
+}
+
+void GameListWidget::setShowGameDetails(bool enabled)
+{
+  if (m_show_game_details == enabled)
+    return;
+
+  Host::SetBaseBoolSettingValue("UI", "GameListShowDetails", enabled);
+  Host::CommitBaseSettingChanges();
+  m_show_game_details = enabled;
+  updateDetailsPanelVisibility();
+  emit layoutChange();
+}
+
+void GameListWidget::updateDetailsPanelVisibility()
+{
+  m_ui.detailsPanel->setVisible(m_show_game_details && m_ui.stack->currentIndex() != 2);
+}
+
+void GameListWidget::updateDetailsPanel()
+{
+  const auto lock = GameList::GetLock();
+  m_ui.detailsPanel->setEntry(getSelectedEntry());
+}
+
+void GameListWidget::onCoverImageLoaded(const QString& path)
+{
+  if (path.toStdString() == m_ui.detailsPanel->getEntryPath())
+    updateDetailsPanel();
+  if (m_ui.recentGames->isShowingGame(path))
+    refreshRecentGames();
+}
+
+void GameListWidget::refreshRecentGames()
+{
+  m_ui.recentGames->refresh(m_sort_model->isMergingDiscSets());
 }
 
 void GameListWidget::updateToolbar()
@@ -736,6 +808,35 @@ const GameList::Entry* GameListWidget::getSelectedEntry() const
 
     return GameList::GetEntryByIndex(source_index.row());
   }
+}
+
+void GameListWidget::selectEntry(const QString& path)
+{
+  const std::string path_str = path.toStdString();
+  std::optional<int> source_row;
+  {
+    const auto lock = GameList::GetLock();
+    for (u32 i = 0; i < GameList::GetEntryCount(); i++)
+    {
+      if (GameList::GetEntryByIndex(i)->path == path_str)
+      {
+        source_row = static_cast<int>(i);
+        break;
+      }
+    }
+  }
+  if (!source_row.has_value())
+    return;
+
+  QAbstractItemView* const view =
+    isShowingGameGrid() ? static_cast<QAbstractItemView*>(m_list_view) : static_cast<QAbstractItemView*>(m_table_view);
+  const int column = isShowingGameGrid() ? GameListModel::Column_Cover : 0;
+  const QModelIndex index = m_sort_model->mapFromSource(m_model->index(source_row.value(), column));
+  if (!index.isValid())
+    return;
+
+  view->selectionModel()->setCurrentIndex(index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+  view->scrollTo(index);
 }
 
 GameListGridListView::GameListGridListView(QWidget* parent /*= nullptr*/) : QListView(parent)

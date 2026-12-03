@@ -31,6 +31,14 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 - `build-dependencies-linux.sh` takes `--qt <version>` and `--sdl3 <version>`
   to build other versions, and `--system-qt` and `--system-sdl3` to use the
   distribution's.
+- Game details on the desktop: a panel beside the game list shows the selected
+  game's cover (or a generated title card), serial, region, genre, year, play
+  time and compatibility, with Play, Resume, Load State, its two newest
+  checkpoints, Game Settings and Open Folder. Drag the divider to resize it;
+  View → Show Game Details hides it.
+- Continue Playing on the desktop: the last four games played sit above the
+  game list, each with Resume (or Play when there is no resume save). Click a
+  card to select the game; Hide keeps the row folded.
 
 ### Changed
 - Discs load faster: CD-ROM read and seek speedup are 2x by default. Games
@@ -53,6 +61,11 @@ Changes since the DuckStation `v0.1-7371` base. Releases are tagged
   zstd, libwebp, FreeType, HarfBuzz, MoltenVK, shaderc and SPIRV-Cross.
 - The desktop Settings sidebar is split into General, System, Video and Audio,
   and More; Save Sync and Folders are under General.
+- The desktop toolbar has smaller icons with labels beside them, and while a
+  game runs it shows game actions (Power Off, Reset, Pause, Change Disc,
+  Cheats, Screenshot, Load and Save State, Fullscreen) instead of the start
+  buttons. The search box comes first in the game list's filter row, and the
+  last game played is selected when the list loads.
 
 ## 1.4.0 (2026-11-26)
 

@@ -17,7 +17,6 @@
 #include <string_view>
 
 namespace GameCard {
-static constexpr float SHADE_FACTOR = 0.38f;
 static constexpr float WATERMARK_ALPHA = 0.12f;
 
 static constexpr std::array<u32, 10> PALETTE = {{
@@ -61,9 +60,14 @@ std::string_view GameCard::GetDisplayTitle(std::string_view title)
   return title;
 }
 
+u32 GameCard::GetAccentRGB(const GameList::Entry* entry)
+{
+  return PALETTE[GetPaletteIndex(entry)];
+}
+
 ImVec4 GameCard::GetAccentColor(const GameList::Entry* entry)
 {
-  return HEX_TO_IMVEC4(PALETTE[GetPaletteIndex(entry)], 255);
+  return HEX_TO_IMVEC4(GetAccentRGB(entry), 255);
 }
 
 void GameCard::Draw(ImDrawList* dl, const ImRect& rect, const GameList::Entry* entry, float rounding)

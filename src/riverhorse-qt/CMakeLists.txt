@@ -78,6 +78,9 @@ set(SRCS
   emulationsettingswidget.cpp
   emulationsettingswidget.h
   emulationsettingswidget.ui
+  gamedetailspanel.cpp
+  gamedetailspanel.h
+  gamedetailspanel.ui
   foldersettingswidget.cpp
   foldersettingswidget.h
   foldersettingswidget.ui
@@ -141,6 +144,8 @@ set(SRCS
   qttranslations.cpp
   qtutils.cpp
   qtutils.h
+  recentgamesshelf.cpp
+  recentgamesshelf.h
   resource.h
   savesyncsettingswidget.cpp
   savesyncsettingswidget.h
