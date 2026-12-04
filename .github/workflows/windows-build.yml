@@ -7,6 +7,7 @@ on:
 jobs:
   windows-build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: x64
@@ -99,4 +100,4 @@ jobs:
       with:
         name: ${{ matrix.artifact }}
         path: "riverhorse-windows-${{ matrix.arch }}-release*.zip"
-        retention-days: 1
+        retention-days: 7

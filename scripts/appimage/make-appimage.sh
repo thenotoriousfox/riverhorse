@@ -137,9 +137,22 @@ for i in $(find "$DEPSDIR" -iname '*.so'); do
   strip "$i"
 done
 
+# Qt versions differ in their Wayland platform plugin names.
+WAYLAND_PLATFORM_PLUGINS=()
+for plugin in libqwayland.so libqwayland-egl.so libqwayland-generic.so; do
+  if [ -f "$DEPSDIR/plugins/platforms/$plugin" ]; then
+    WAYLAND_PLATFORM_PLUGINS+=("$plugin")
+  fi
+done
+if [ "${#WAYLAND_PLATFORM_PLUGINS[@]}" -eq 0 ]; then
+  echo "No Qt Wayland platform plugin found in $DEPSDIR/plugins/platforms" >&2
+  exit 1
+fi
+WAYLAND_PLATFORM_LIST=$(IFS=';'; echo "${WAYLAND_PLATFORM_PLUGINS[*]}")
+
 echo "Running linuxdeploy to create AppDir..."
 EXTRA_QT_PLUGINS="core;gui;svg;waylandclient;widgets;xcbqpa" \
-EXTRA_PLATFORM_PLUGINS="libqwayland-egl.so;libqwayland-generic.so" \
+EXTRA_PLATFORM_PLUGINS="$WAYLAND_PLATFORM_LIST" \
 DEPLOY_PLATFORM_THEMES="1" \
 QMAKE="$DEPSDIR/bin/qmake" \
 NO_STRIP="1" \
@@ -154,6 +167,8 @@ cp -a "$BUILDDIR/bin/resources" "$OUTDIR/usr/bin"
 echo "Copying Qt Wayland libraries..."
 for lib in "${MANUAL_QT_LIBS[@]}"; do
 	srcpath="$DEPSDIR/lib/$lib"
+	# Newer Qt may integrate this library into the platform plugin.
+	[ -f "$srcpath" ] || continue
 	dstpath="$OUTDIR/usr/lib/$lib"
 	echo "  $srcpath -> $dstpath"
 	cp "$srcpath" "$dstpath"
@@ -164,6 +179,7 @@ done
 echo "Copying Qt Wayland plugins..."
 for GROUP in "${MANUAL_QT_PLUGINS[@]}"; do
 	srcpath="$DEPSDIR/plugins/$GROUP"
+	[ -d "$srcpath" ] || continue
 	dstpath="$OUTDIR/usr/plugins/$GROUP"
 	echo "  $srcpath -> $dstpath"
 	mkdir -p "$dstpath"
