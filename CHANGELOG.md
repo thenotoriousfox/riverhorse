@@ -3,7 +3,7 @@
 Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 `vMAJOR.MINOR.PATCH`.
 
-## Unreleased
+## 1.5.0 (2026-12-04)
 
 ### New
 - Checkpoints: a few seconds after a game saves to its memory card, Riverhorse
