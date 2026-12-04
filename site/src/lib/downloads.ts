@@ -80,9 +80,11 @@ export function renderDownloads(summary: DownloadSummary): string {
 		+ `</tr></thead><tbody>${releaseRows}</tbody></table>`;
 }
 
-export async function fetchDownloadSummary(): Promise<DownloadSummary | null> {
+export async function fetchDownloadSummary(token?: string): Promise<DownloadSummary | null> {
+	const headers: Record<string, string> = {Accept: 'application/vnd.github+json'};
+	if (token) headers.Authorization = `Bearer ${token}`;
 	try {
-		const response = await fetch(RELEASES_API, {headers: {Accept: 'application/vnd.github+json'}});
+		const response = await fetch(RELEASES_API, {headers});
 		return response.ok ? summariseDownloads(await response.json()) : null;
 	} catch {
 		return null;

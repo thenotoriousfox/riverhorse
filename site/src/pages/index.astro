@@ -30,7 +30,7 @@ const shots = [
 
 const changelog = await readRepoFile('CHANGELOG.md');
 const latest = changelog.match(/^## (\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)/m);
-const downloads = await fetchDownloadSummary();
+const downloads = await fetchDownloadSummary(import.meta.env.GITHUB_TOKEN);
 const released = latest && new Date(`${latest[2]}T00:00:00Z`).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
 ---
 <Page wide>

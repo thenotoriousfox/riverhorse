@@ -2,7 +2,7 @@
 import Page from '../layouts/Page.astro';
 import {fetchDownloadSummary, renderDownloads} from '../lib/downloads';
 
-const summary = await fetchDownloadSummary();
+const summary = await fetchDownloadSummary(import.meta.env.GITHUB_TOKEN);
 ---
 <Page title="Download statistics" description="How many times each Riverhorse release has been downloaded from GitHub, by platform." wide>
 	<div class="prose wide-tables">
