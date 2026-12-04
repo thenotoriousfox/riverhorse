@@ -11,6 +11,8 @@
   <a href="https://github.com/thenotoriousfox/riverhorse/commits/main"><img src="https://img.shields.io/github/last-commit/thenotoriousfox/riverhorse?style=for-the-badge&logo=github" alt="Last commit" /></a>
   <a href="https://github.com/thenotoriousfox/riverhorse/issues"><img src="https://img.shields.io/github/issues/thenotoriousfox/riverhorse?style=for-the-badge&logo=github" alt="Issues" /></a>
   <a href="https://hippos-linux.org/discord"><img src="https://img.shields.io/badge/discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
+  <a href="https://github.com/thenotoriousfox/riverhorse/actions/workflows/rolling-release.yml"> <img src="https://img.shields.io/github/actions/workflow/status/thenotoriousfox/riverhorse/rolling-release.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=Build" alt="Build Status" />
+</a>
 </div>
 
 ---
