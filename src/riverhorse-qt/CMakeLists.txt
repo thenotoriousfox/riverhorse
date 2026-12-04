@@ -228,7 +228,12 @@ if(WIN32)
   )
 
   set(DEPS_TO_COPY cpuinfo.dll discord-rpc.dll freetype.dll harfbuzz.dll libjpeg.dll libpng16.dll libsharpyuv.dll libwebp.dll
-                   SDL3.dll shaderc_shared.dll soundtouch.dll spirv-cross-c-shared.dll zlib1.dll zstd.dll)
+                   SDL3.dll shaderc_shared.dll soundtouch.dll spirv-cross-c-shared.dll zstd.dll)
+  if(EXISTS "${CMAKE_PREFIX_PATH}/bin/libz.dll")
+    list(APPEND DEPS_TO_COPY libz.dll)
+  else()
+    list(APPEND DEPS_TO_COPY zlib1.dll)
+  endif()
   foreach(DEP ${DEPS_TO_COPY})
     list(APPEND DEP_BINS "${CMAKE_PREFIX_PATH}/bin/${DEP}")
   endforeach()

@@ -1,0 +1,81 @@
+name: Selective PR CI
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      appimage: ${{ steps.select.outputs.appimage }}
+      windows: ${{ steps.select.outputs.windows }}
+      macos: ${{ steps.select.outputs.macos }}
+      flatpak: ${{ steps.select.outputs.flatpak }}
+      libretro: ${{ steps.select.outputs.libretro }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select affected platforms
+        id: select
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          declare -A selected=([appimage]=false [windows]=false [macos]=false [flatpak]=false [libretro]=false)
+          all() {
+            for platform in "${!selected[@]}"; do selected[$platform]=true; done
+          }
+          if [[ "$EVENT" != pull_request || "$ACTION" != synchronize || -z "$BEFORE" || -z "$HEAD" ]] ||
+             ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null ||
+             ! git cat-file -e "$HEAD^{commit}" 2>/dev/null ||
+             ! git merge-base --is-ancestor "$BEFORE" "$HEAD"; then
+            all
+          else
+            git diff --no-renames --name-only -z "$BEFORE" "$HEAD" > "$RUNNER_TEMP/changed-files"
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                README.md|CONTRIBUTING.md|docs/*) ;;
+                scripts/appimage/*|.github/workflows/linux-appimage-build.yml) selected[appimage]=true ;;
+                scripts/deps/build-dependencies-mac.sh|.github/workflows/macos-build.yml) selected[macos]=true ;;
+                scripts/deps/cmake-toolchain-windows-arm64.cmake|.github/workflows/windows-build.yml) selected[windows]=true ;;
+                scripts/flatpak/*|.github/workflows/flatpak-ci.yml) selected[flatpak]=true ;;
+                .github/workflows/libretro-cores.yml) selected[libretro]=true ;;
+                scripts/deps/build-dependencies-linux.sh) selected[appimage]=true; selected[libretro]=true ;;
+                *) all ;;
+              esac
+            done < "$RUNNER_TEMP/changed-files"
+          fi
+          for platform in "${!selected[@]}"; do
+            echo "$platform=${selected[$platform]}" >> "$GITHUB_OUTPUT"
+          done
+
+  appimage:
+    needs: changes
+    if: needs.changes.outputs.appimage == 'true'
+    uses: ./.github/workflows/linux-appimage-build.yml
+  windows:
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
+    uses: ./.github/workflows/windows-build.yml
+  macos:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    uses: ./.github/workflows/macos-build.yml
+  flatpak:
+    needs: changes
+    if: needs.changes.outputs.flatpak == 'true'
+    uses: ./.github/workflows/flatpak-ci.yml
+  libretro:
+    needs: changes
+    if: needs.changes.outputs.libretro == 'true'
+    uses: ./.github/workflows/libretro-cores.yml
