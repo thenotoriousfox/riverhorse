@@ -80,7 +80,7 @@ if [ "$LIBRETRO" == 1 ]; then
 	export CFLAGS="${CFLAGS} -fPIC"
 	export CXXFLAGS="${CXXFLAGS} -fPIC"
 	CMAKE_COMMON=(-DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=OFF)
-	CMAKE_SHADERC=("${CMAKE_COMMON[@]}")
+	CMAKE_SHADERC=("${CMAKE_COMMON[@]}" -DSHADERC_SKIP_INSTALL=ON)
 	AUTOTOOLS_LIBRARY_TYPE=(--enable-static --disable-shared --with-pic)
 else
 	SHARED=ON
@@ -302,15 +302,16 @@ if [ "$LIBRETRO" == 1 ]; then
 fi
 cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$INSTALLDIR" -DCMAKE_INSTALL_PREFIX="$INSTALLDIR" "${CMAKE_SHADERC[@]}" -DSHADERC_SKIP_TESTS=ON -DSHADERC_SKIP_EXAMPLES=ON -DSHADERC_SKIP_COPYRIGHT_CHECK=ON -B build -G Ninja
 cmake --build build --parallel
-ninja -C build install
 if [ "$LIBRETRO" == 1 ]; then
-	rm -f "$INSTALLDIR/lib/libshaderc_shared.a"
+	install -Dm644 -t "$INSTALLDIR/include/shaderc" libshaderc/include/shaderc/*.h libshaderc/include/shaderc/*.hpp
 	{
 		echo "CREATE $INSTALLDIR/lib/libshaderc_combined.a"
 		find build -name '*.a' -printf 'ADDLIB %p\n'
 		echo "SAVE"
 		echo "END"
 	} | ar -M
+else
+	ninja -C build install
 fi
 cd ..
 
