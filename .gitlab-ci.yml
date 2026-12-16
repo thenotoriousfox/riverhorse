@@ -48,6 +48,8 @@ libretro-build-windows-x64:
   extends:
     - .libretro-windows-cmake-x86_64
     - .core-defs
+  variables:
+    EXTRA_PATH: bin
 
 android-armeabi-v7a:
   extends:
@@ -68,8 +70,11 @@ libretro-build-osx-x64:
   extends:
     - .libretro-osx-cmake-x86_64
     - .core-defs
+  tags:
+    - mac-apple-silicon
   variables:
     MACOSX_DEPLOYMENT_TARGET: "10.15"
+    CMAKE_OSX_EXTRA: -DCMAKE_OSX_ARCHITECTURES=x86_64
 
 libretro-build-osx-arm64:
   extends:
