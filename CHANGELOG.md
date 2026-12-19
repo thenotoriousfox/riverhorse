@@ -3,7 +3,7 @@
 Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 `vMAJOR.MINOR.PATCH`.
 
-## Unreleased
+## 1.5.1 (2026-12-19)
 
 ### Fixed
 - libretro core: runahead with a second instance no longer crashes RetroArch.
