@@ -137,6 +137,14 @@ std::unique_ptr<AudioStream> AudioStream::CreateStream(AudioBackend backend, u32
 
 u32 AudioStream::ReadBufferedFrames(SampleType* samples, u32 max_frames)
 {
+  DebugAssert(!IsExpansionEnabled() && !IsStretchEnabled());
+
+  if (m_staging_buffer_pos > 0)
+  {
+    InternalWriteFrames(m_staging_buffer.get(), m_staging_buffer_pos / NUM_INPUT_CHANNELS);
+    m_staging_buffer_pos = 0;
+  }
+
   const u32 num_frames = std::min(GetBufferedFramesRelaxed(), max_frames);
   if (num_frames > 0)
     ReadFrames(samples, num_frames);

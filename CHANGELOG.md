@@ -3,6 +3,15 @@
 Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 `vMAJOR.MINOR.PATCH`.
 
+## Unreleased
+
+### Fixed
+- libretro core: runahead with a second instance no longer crashes RetroArch.
+  It works with the software renderer; with a hardware renderer the frontend
+  falls back to a single instance.
+- libretro core: clicks in the audio with single instance runahead and
+  preemptive frames.
+
 ## 1.5.0 (2026-12-04)
 
 ### New

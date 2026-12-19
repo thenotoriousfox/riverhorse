@@ -39,6 +39,7 @@
 #include "libretro_messages.h"
 #include "libretro_resources.h"
 #include "libretro_rumble.h"
+#include "libretro_second_instance.h"
 #ifdef ENABLE_OPENGL
 #include "libretro_video_opengl.h"
 #endif
@@ -107,6 +108,7 @@ enum class VideoOutput
 
 static VideoOutput s_video_output = VideoOutput::Readback;
 static std::string s_game_path;
+static bool s_game_loaded = false;
 static std::vector<u8> s_context_lost_state;
 
 static constexpr u32 AUDIO_BUFFER_MS = 200;
@@ -486,16 +488,16 @@ void LibretroHost::SendAudio()
 
 RETRO_API void retro_set_environment(retro_environment_t cb)
 {
-  s_environment = cb;
+  s_environment = LibretroSecondInstance::SelectEnvironment(cb);
 
   retro_log_callback log = {};
-  if (cb(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
+  if (s_environment(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
     s_log_printf = log.log;
 
   bool no_game = false;
-  cb(RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME, &no_game);
+  s_environment(RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME, &no_game);
 
-  LibretroCoreOptions::Register(cb);
+  LibretroCoreOptions::Register(s_environment);
   LibretroInput::RegisterControllers(s_environment);
   LibretroHost::RegisterDiscControl();
 }
@@ -660,11 +662,23 @@ RETRO_API bool retro_load_game(const retro_game_info* game)
   if (!LibretroHost::InitializeConfig())
     return false;
 
+  if (LibretroSecondInstance::IsActive() && s_loaded_renderer != Settings::GetRendererName(GPURenderer::Software))
+  {
+    WARNING_LOG("Runahead with a second instance needs the software renderer.");
+    return false;
+  }
+
   Error error;
-  if (!System::Internal::PerformEarlyHardwareChecks(&error) || !System::Internal::ProcessStartup(&error) ||
-      !System::Internal::CPUThreadInitialize(&error))
+  if (!System::Internal::PerformEarlyHardwareChecks(&error) || !System::Internal::ProcessStartup(&error))
   {
     ERROR_LOG("Failed to start up: {}", error.GetDescription());
+    return false;
+  }
+
+  if (!System::Internal::CPUThreadInitialize(&error))
+  {
+    ERROR_LOG("Failed to start up: {}", error.GetDescription());
+    System::Internal::ProcessShutdown();
     return false;
   }
 
@@ -675,7 +689,10 @@ RETRO_API bool retro_load_game(const retro_game_info* game)
   if (s_loaded_renderer != Settings::GetRendererName(GPURenderer::Software))
   {
     if (LibretroHost::SetupHardwareOutput())
+    {
+      s_game_loaded = true;
       return true;
+    }
 
     WARNING_LOG("The frontend has no usable hardware context, using the software renderer.");
     s_loaded_renderer = Settings::GetRendererName(GPURenderer::Software);
@@ -702,6 +719,7 @@ RETRO_API bool retro_load_game(const retro_game_info* game)
     return false;
   }
 
+  s_game_loaded = true;
   return true;
 }
 
@@ -712,6 +730,10 @@ RETRO_API bool retro_load_game_special(unsigned game_type, const retro_game_info
 
 RETRO_API void retro_unload_game(void)
 {
+  if (!s_game_loaded)
+    return;
+
+  s_game_loaded = false;
   if (g_gpu_device)
     LibretroHost::DestroyHardwareFrameResources();
   s_context_lost_state.clear();

@@ -2856,7 +2856,11 @@ bool System::SaveStateToMemory(std::span<u8> buffer, Error* error, size_t* writt
 
 bool System::LoadStateFromMemory(std::span<const u8> buffer, Error* error)
 {
-  Assert(IsValid());
+  if (!IsValid())
+  {
+    Error::SetStringView(error, "System is not booted.");
+    return false;
+  }
 
   u32 header[3];
   if (buffer.size() < sizeof(header))

@@ -16,6 +16,8 @@ add_library(riverhorse_libretro SHARED
   libretro_resources.h
   libretro_rumble.cpp
   libretro_rumble.h
+  libretro_second_instance.cpp
+  libretro_second_instance.h
 )
 
 # Files under data/resources are built into the core. Add a pattern to the EXCLUDE filter to leave files out.
