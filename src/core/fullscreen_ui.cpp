@@ -8624,7 +8624,7 @@ void FullscreenUI::DrawAboutWindow()
     if (ActiveButton(FSUI_ICONSTR(ICON_FA_CODE, "GitHub Repository"), false))
       ExitFullscreenAndOpenURL("https://github.com/thenotoriousfox/riverhorse/");
     if (ActiveButton(FSUI_ICONSTR(ICON_FA_COMMENT, "Discord Server"), false))
-      ExitFullscreenAndOpenURL("https://hippos-linux.org/discord");
+      ExitFullscreenAndOpenURL("https://riverhorse.app/discord");
     if (ActiveButton(FSUI_ICONSTR(ICON_FA_PEOPLE_CARRY, "Contributor List"), false))
       ExitFullscreenAndOpenURL("https://github.com/thenotoriousfox/riverhorse/blob/main/CONTRIBUTORS.md");
 

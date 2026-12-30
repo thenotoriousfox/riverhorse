@@ -1437,7 +1437,7 @@ void MainWindow::onIssueTrackerActionTriggered()
 
 void MainWindow::onDiscordServerActionTriggered()
 {
-  QtUtils::OpenURL(this, "https://hippos-linux.org/discord");
+  QtUtils::OpenURL(this, "https://riverhorse.app/discord");
 }
 
 void MainWindow::onAboutActionTriggered()
