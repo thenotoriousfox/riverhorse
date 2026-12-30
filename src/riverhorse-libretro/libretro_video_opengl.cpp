@@ -28,21 +28,7 @@ bool LibretroOpenGL::Setup(retro_environment_t environment, retro_hw_context_res
   retro_hw_context_type preferred = RETRO_HW_CONTEXT_NONE;
   environment(RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER, &preferred);
 
-  bool gles;
-  switch (preferred)
-  {
-    case RETRO_HW_CONTEXT_NONE:
-    case RETRO_HW_CONTEXT_OPENGL:
-    case RETRO_HW_CONTEXT_OPENGL_CORE:
-      gles = false;
-      break;
-    case RETRO_HW_CONTEXT_OPENGLES3:
-    case RETRO_HW_CONTEXT_OPENGLES_VERSION:
-      gles = true;
-      break;
-    default:
-      return false;
-  }
+  bool gles = (preferred == RETRO_HW_CONTEXT_OPENGLES3 || preferred == RETRO_HW_CONTEXT_OPENGLES_VERSION);
 
   environment(RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT, nullptr);
 

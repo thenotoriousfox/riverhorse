@@ -695,6 +695,9 @@ RETRO_API bool retro_load_game(const retro_game_info* game)
     }
 
     WARNING_LOG("The frontend has no usable hardware context, using the software renderer.");
+    Host::AddOSDMessage("Using the software renderer, without upscaling. For the hardware renderer, set the video "
+                        "driver to vulkan or glcore, or allow cores to switch it.",
+                        Host::OSD_WARNING_DURATION);
     s_loaded_renderer = Settings::GetRendererName(GPURenderer::Software);
     s_base_settings_interface->SetStringValue("GPU", "Renderer", s_loaded_renderer.c_str());
   }

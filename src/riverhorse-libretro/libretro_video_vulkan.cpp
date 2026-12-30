@@ -48,7 +48,8 @@ bool LibretroVulkan::Setup(retro_environment_t environment, retro_hw_context_res
                            retro_hw_context_reset_t context_destroy)
 {
   retro_hw_context_type preferred = RETRO_HW_CONTEXT_NONE;
-  if (!environment(RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER, &preferred) || preferred != RETRO_HW_CONTEXT_VULKAN)
+  environment(RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER, &preferred);
+  if (preferred != RETRO_HW_CONTEXT_VULKAN)
     return false;
 
   static retro_hw_render_callback hw_render;

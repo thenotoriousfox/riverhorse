@@ -3,6 +3,18 @@
 Changes since the DuckStation `v0.1-7371` base. Releases are tagged
 `vMAJOR.MINOR.PATCH`.
 
+## Unreleased
+
+### Fixed
+- libretro core: Internal Resolution and the other hardware renderer options
+  did nothing when RetroArch's video driver was `d3d11` (the default on
+  Windows) or `d3d12`, because the core silently used the software renderer.
+  It now asks RetroArch to switch to OpenGL.
+- libretro core: the hardware renderer works with the `vulkan` driver when
+  cores are not allowed to switch the video driver.
+- libretro core: a message says when the hardware renderer isn't available and
+  what to change.
+
 ## 1.5.1 (2026-12-19)
 
 ### Fixed
